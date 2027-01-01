@@ -144,6 +144,7 @@ const dlIcon = '<svg viewBox="0 0 40 36" fill="#fff" aria-hidden="true"><path d=
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst = e; });
 window.addEventListener('appinstalled', () => { inst = null; toast('ثُبّتت لينوش على جهازك'); $('.dl')?.remove(); });
 
+const qrIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V4a1 1 0 0 1 1-1h4M16 3h4a1 1 0 0 1 1 1v4M21 16v4a1 1 0 0 1-1 1h-4M8 21H4a1 1 0 0 1-1-1v-4M7 7h4v4H7zM14 14h3v3h-3zM14 7h3M7 14h3v3"/></svg>';
 const mineHtml = () => mine.map((p) => `<span class="mp"><button data-do="face" data-n="${p.h}" aria-label="صورتي" aria-pressed="${p.h === ME.av}">${mask(p.h)}</button><button class="x" data-do="delpic" data-n="${p.h}" aria-label="حذف الصورة">×</button></span>`).join('');
 const V = {
   home() {
@@ -151,7 +152,7 @@ const V = {
     return `<header class="hero"><img class="face" src="logo.webp" width="485" height="560" alt=""><h1>لينوش</h1><p>العب وبيّن روحك: مثقف ولا بغل ولا كذاب</p></header>
     <section class="card"><div class="me"><button class="avb" data-do="av" aria-label="اختر وجهك" aria-expanded="false">${mask(ME.av)}<span>${I.pen}</span></button><label class="grow">اسمك<input class="field" id="name" maxlength="14" autocomplete="nickname" placeholder="مثلًا: رائد" value="${esc(ME.name)}"></label></div><div id="faces" hidden><input type="file" id="pick" accept="image/*" hidden><button class="btn addp" data-do="addpic">+ أضف صورة من هاتفك</button><div class="faces" id="mine">${mineHtml()}</div><div class="faces">${[...Array(FACES)].map((_, i) => 64 + i).concat([0, 9, 18, 27, 36, 45, 54]).map((n) => `<button data-do="face" data-n="${n}" aria-label="وجه ${n}" aria-pressed="${n === ME.av}">${mask(n)}</button>`).join('')}</div></div></section>
     ${h ? `<button class="btn" data-do="join" data-c="${h}">انضم إلى الغرفة ${h}</button><button class="ghost" data-do="nohash">أنشئ غرفة أخرى</button>`
-      : `<button class="btn" data-do="create">أنشئ غرفة جديدة</button><div class="or"><input class="field grow" id="code" inputmode="numeric" maxlength="6" placeholder="رمز الغرفة" aria-label="رمز الغرفة"><button class="btn alt" data-do="joincode">ادخل</button></div>`}
+      : `<button class="btn" data-do="create">أنشئ غرفة جديدة</button><div class="or"><input class="field grow" id="code" inputmode="numeric" maxlength="6" placeholder="رمز الغرفة" aria-label="رمز الغرفة"><button class="btn alt" data-do="joincode">ادخل</button></div><button class="ghost scanb" data-do="scan">${qrIcon}<span>امسح رمز الغرفة</span></button>`}
     ${isApp() ? '' : `<button class="dl" data-do="install">${dlIcon}<span>حمّل اللعبة</span></button><p class="card" id="dlhow" hidden></p>`}
     <ol class="how"><li>يظهر سؤال غريب، فيكتب كل لاعب جوابًا كاذبًا يبدو صحيحًا.</li><li>تختلط الأكاذيب بالجواب الصحيح، وعليك أن تكشفه.</li><li>نقطتان (+2) إن كشفت الحقيقة، ونقطة (+1) عن كل صاحب خدعته.</li></ol>`;
   },
@@ -234,6 +235,7 @@ function named() { const n = $('#name').value.trim(); if (!n) { toast('اكتب 
 const DO = {
   av() { const g = $('#faces'); g.hidden = !g.hidden; $('.avb').setAttribute('aria-expanded', !g.hidden); },
   face(b) { ME.av = isPic(b.dataset.n) ? b.dataset.n : +b.dataset.n; store.set('av' + tab, ME.av); $('.avb .mask').outerHTML = mask(ME.av); app.querySelectorAll('[data-do=face]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.n === String(ME.av))); },
+  scan() { if (named()) openScan((c) => { beep(SFX.go); enter(c, false); }); },
   addpic() { const f = $('#pick'); f.value = ''; f.onchange = () => { if (f.files[0]) openCrop(f.files[0], (h, d) => { if (!mine.some((p) => p.h === h)) mine = [{ h, d }, ...mine].slice(0, 40); store.set('pics' + tab, mine); $('#mine').innerHTML = mineHtml(); DO.face({ dataset: { n: h } }); toast('حُفظت! اقطع وجهًا آخر، أو أغلق'); }); }; f.click(); },
   delpic(b) { const h = b.dataset.n; mine = mine.filter((p) => p.h !== h); store.set('pics' + tab, mine); if (ME.av === h) DO.face({ dataset: { n: '64' } }); $('#mine').innerHTML = mineHtml(); },
   create() { if (named()) enter(String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000), true); },
