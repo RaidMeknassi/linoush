@@ -87,8 +87,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .dbl{background:var(--sun);color:var(--ink);border-radius:12px;padding:6px 14px;text-align:center;font-weight:700}
 .opts{display:grid;gap:10px}
 .opt{background:var(--cream);color:var(--ink);border-radius:18px;padding:14px 18px;min-height:60px;font-weight:700;font-size:19px;text-align:start;width:100%;line-height:1.4}
-.opt.mine{opacity:.55}.opt.mine small{display:block;font-weight:400;font-size:14px}
-.opt.sel{background:var(--sun)}
+.lock svg{width:58px;margin:0 auto 6px}.lock h2{font-size:28px}
 .cats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .cat{border-radius:22px;min-height:118px;padding:14px;color:#fff;font-family:Lalezar;font-size:25px;line-height:1.2;display:flex;align-items:flex-end;text-align:start}
 .err{background:#FFD9CE;color:#7A1D0C;border-radius:14px;padding:10px 14px;font-weight:700;font-size:16px}
@@ -110,6 +109,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .nx{animation:rise .4s both;animation-delay:var(--d)}
 .rv{background:var(--deep);border-radius:20px;padding:14px 16px;animation:rise .45s both;animation-delay:var(--d)}
 .rv b{font-size:20px;display:block;line-height:1.4}.rv .by{font-size:15px;animation:rise .4s both;animation-delay:calc(var(--d) + 1s)}
+.rv.calm{opacity:1;background:#432149b0}.wrote{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:15px}.wrote .who{margin:0}.wrote.mid{justify-content:center;margin-top:8px}.rv>b{margin:6px 0}.rv .by .got{font-family:Lalezar;font-size:22px;color:var(--sun);line-height:1.3;margin-top:4px}.rvn{animation:rise .4s both;animation-delay:var(--d)}
 .rv.true{background:var(--ok);color:#fff;text-align:center;padding:20px}.rv.true b{font-family:Lalezar;font-weight:400;font-size:38px;line-height:1.25}
 .who{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.true .who{justify-content:center}.who span{display:flex;align-items:center;gap:6px;background:#0003;border-radius:99px;padding:3px 6px 3px 12px;font-size:14px;font-weight:700}.who .mask{width:26px;height:28px}
 .cat:disabled{opacity:.85}

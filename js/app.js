@@ -153,6 +153,11 @@ window.addEventListener('appinstalled', () => { inst = null; toast('ثُبّتت
 
 const qrIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V4a1 1 0 0 1 1-1h4M16 3h4a1 1 0 0 1 1 1v4M21 16v4a1 1 0 0 1-1 1h-4M8 21H4a1 1 0 0 1-1-1v-4M7 7h4v4H7zM14 14h3v3h-3zM14 7h3M7 14h3v3"/></svg>';
 const mineHtml = () => mine.map((p) => `<span class="mp"><button data-do="face" data-n="${p.h}" aria-label="صورتي" aria-pressed="${p.h === ME.av}">${mask(p.h)}</button><button class="x" data-do="delpic" data-n="${p.h}" aria-label="حذف الصورة">×</button></span>`).join('');
+const locked = (t, n) => `<section class="card center lock"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 22v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#21180F" stroke-width="5" stroke-linecap="round"/><rect x="8" y="21" width="32" height="23" rx="7" fill="#F7B733"/><circle cx="24" cy="32" r="4" fill="#21180F"/></svg><h2>${t}</h2><p class="muted">${n}</p></section>`;
+/* ترتيب الكشف: كل الأكاذيب المكتوبة (من لم يصدّقها أحد أولًا)، ثم الجواب الصحيح في الأخير دائمًا */
+function plan() { const lies = S.opts.filter((o) => !o.ok && (o.by.length || o.v.length)).sort((a, b) => a.v.length - b.v.length), at = []; let t = .6; for (const o of lies) { at.push(t); t += o.v.length ? 2.6 : 1.5; } return { lies, at, end: t }; }
+/* يخبر المضيف كم مرة يختار كل لاعب */
+const fairNote = () => { const n = eng.here().length; if (n < 2) return ''; const r = eng.fair(n), k = r / n; return `<p class="center muted">${r === S.set.rounds ? '' : `ستلعبون ${r} جولات ليتساوى الجميع. `}كل لاعب يختار الفئة ${k === 1 ? 'مرة واحدة' : k === 2 ? 'مرتين' : k + (k < 11 ? ' مرات' : ' مرة')}.</p>`; };
 const V = {
   home() {
     const h = hashRoom();
@@ -175,7 +180,7 @@ const V = {
     <section class="card"><div class="row"><div class="grow"><p class="muted">رمز الغرفة</p><p class="code">${esc(S.code)}</p></div><button class="qr" data-do="bigqr" aria-label="كبّر رمز QR">${qr.createSvgTag({ scalable: true, margin: 0 })}</button></div><p class="muted" style="margin-top:8px">اضغط على المربع لتكبيره</p>
     <button class="btn" data-do="share" style="margin-top:14px">أرسل الرابط لأصحابك</button></section>${away()}
     <h2>اللاعبون (${S.players.length})</h2><ul class="plist">${S.players.map((p) => `<li class="${p.on ? '' : 'off'}">${mask(p.av)}${esc(p.name)}${p.id === S.host ? '<small>المضيف</small>' : ''}${eng && p.id !== ME.id ? `<button class="x" data-do="kick" data-id="${esc(p.id)}" aria-label="إخراج ${esc(p.name)}">×</button>` : ''}</li>`).join('')}</ul>
-    ${eng ? `${slide('rounds', 'عدد الجولات', '')}${slide('write', 'وقت كتابة الكذبة', 'ثانية')}
+    ${eng ? `${slide('rounds', 'عدد الجولات', '')}${fairNote()}${slide('write', 'وقت كتابة الكذبة', 'ثانية')}
     <section class="set"><div class="row"><h3 class="grow" style="font-size:21px">الفئات (${S.set.cats.length})</h3><button class="ghost" data-do="all">${S.set.cats.length === Object.keys(CATS).length ? 'إلغاء الكل' : 'اختر الكل'}</button></div><div class="chips">${Object.values(CATS).map((c) => `<button class="chip" data-do="cat" data-id="${c.id}" aria-pressed="${S.set.cats.includes(c.id)}">${c.name}</button>`).join('')}</div></section>
     <p class="center" id="qleft">أسئلة لم تلعبوها بعد: ${S.set.cats.length ? eng.left() : 0}</p><button class="btn push" data-do="start" ${S.set.cats.length ? '' : 'disabled'}>${S.players.length < 2 ? 'جرّب وحدك' : 'ابدأ اللعبة'}</button><p class="muted center">أبقِ اللعبة مفتوحة في هاتفك، فهو الذي يدير الغرفة.</p>`
       : `<p class="center push">عدد الجولات: ${S.set.rounds}، وعدد الفئات: ${S.set.cats.length}. ننتظر المضيف ليبدأ.</p>`}`;
@@ -183,21 +188,25 @@ const V = {
   pick() {
     const me = S.picker === ME.id, p = P(S.picker);
     return `${top_()}${away()}<div class="center"><h2 style="font-size:34px">${me ? 'دورك! اختر الفئة' : 'الدور على ' + esc(p?.name)}</h2>${me ? '' : '<p>لاختيار الفئة</p>'}</div>
-    <div class="cats">${S.choices.filter((c) => CATS[c]).map((c) => `<button class="cat" style="background:${CATS[c].color}" data-do="pick" data-id="${c}" ${me ? '' : 'disabled'}>${CATS[c].name}</button>`).join('')}</div>${hostBtn('اختر عشوائيًا')}`;
+    <div class="cats">${S.choices.filter((c) => CATS[c]).map((c) => `<button class="cat" style="background:${CATS[c].color}" data-do="pick" data-id="${c}" ${me ? '' : 'disabled'}>${CATS[c].name}</button>`).join('')}</div>${S.after && P(S.after) ? `<p class="center muted">الدور التالي: ${esc(P(S.after).name)}</p>` : ''}${hostBtn('اختر عشوائيًا')}`;
   },
   write() {
     const done = S.done.includes(ME.id), rej = S.rej?.[ME.id] !== undefined && S.rej[ME.id] === my.n;
-    return `${top_()}${away()}${qcard()}${done || (my.ans && !rej) ? `<section class="card center"><p class="muted">كذبتك</p><p class="disp" style="font-size:28px">${esc(my.ans || '')}</p></section><p class="center">ننتظر بقية الكذّابين...</p>`
+    return `${top_()}${away()}${qcard()}${done || (my.ans && !rej) ? locked('أُرسلت كذبتك', 'جوابك مخفي، فلا تقلق ممن يجلس بجانبك. ننتظر بقية الكذّابين...')
       : `<form class="opts" id="lie">${rej ? '<p class="err">هذا هو الجواب الصحيح! لا تفضحه، واكتب كذبة بدلًا منه.</p>' : ''}<input class="field" id="ans" maxlength="40" autocomplete="off" enterkeyhint="send" placeholder="اكتب جوابًا كاذبًا مقنعًا" aria-label="كذبتك" value="${rej ? '' : esc(my.draft || '')}"><button class="btn">أرسل الكذبة</button></form>`}${hostBtn('تخطَّ الانتظار')}`;
   },
+  /* لا شيء هنا يكشف كذبتك أو اختيارك لمن ينظر إلى شاشتك */
   vote() {
-    const v = my.vote;
-    return `${top_()}${away()}${qcard(1)}<h2 class="center">أين الحقيقة؟</h2><div class="opts">${S.opts.map((t, i) => { const mine = S.liars?.includes(ME.id) && my.ans && same(t, my.ans); return `<button class="opt ${mine ? 'mine' : ''} ${v === i ? 'sel' : ''}" data-do="vote" data-i="${i}" ${mine || v !== undefined || S.done.includes(ME.id) ? 'disabled style="opacity:' + (v === i ? 1 : .55) + '"' : ''}>${esc(t)}${mine ? '<small>كذبتك أنت</small>' : ''}</button>`; }).join('')}</div>${hostBtn('تخطَّ الانتظار')}`;
+    const done = my.vote !== undefined || S.done.includes(ME.id), all = S.players.filter((p) => p.on).every((p) => S.done.includes(p.id));
+    return `${top_()}${away()}${qcard(1)}${done ? locked('سُجّل اختيارك', all ? 'أجاب الجميع! تظهر الأجوبة عند انتهاء الوقت.' : 'اختيارك مخفي حتى ينتهي الوقت.')
+      : `<h2 class="center">أين الحقيقة؟</h2><div class="opts">${S.opts.map((t, i) => `<button class="opt" data-do="vote" data-i="${i}">${esc(t)}</button>`).join('')}</div>`}${hostBtn(all ? 'اكشف الأجوبة الآن' : 'تخطَّ الانتظار')}`;
   },
   reveal() {
-    const lies = S.opts.filter((o) => !o.ok && o.v.length), t = S.opts.find((o) => o.ok), step = 2.4, d = .6 + lies.length * step, g = S.gain[ME.id];
-    return `${top_()}${away()}${qcard(1)}${lies.map((o, i) => `<div class="rv" style="--d:${.6 + i * step}s"><b>${esc(o.t)}</b>${faces(o.v)}<p class="by" style="margin-top:8px">${o.by.length ? 'حشهالك ' + o.by.map((x) => esc(P(x)?.name || '؟')).join('، ') : 'حشهالك لينوش'}</p></div>`).join('')}
-    <div class="rv true" style="--d:${d}s"><p>الحقيقة</p><b>${esc(t.t)}</b>${t.v.length ? faces(t.v) : '<p>لم يكشفها أحد!</p>'}</div><p class="gain" style="--d:${d + .9}s">${g ? '+' + (g | 0) : 'لا نقاط هذه المرة'}</p>${nextBtn('التالي', d + 1.3)}`;
+    const { lies, at, end } = plan(), t = S.opts.find((o) => o.ok), g = S.gain[ME.id], none = S.players.filter((p) => !S.opts.some((o) => o.by.includes(p.id)));
+    return `${top_()}${away()}${qcard(1)}<h2 class="center">كل الأجوبة</h2>${lies.map((o, i) => `<div class="rv ${o.v.length ? '' : 'calm'}" style="--d:${at[i]}s">${o.by.length ? `<div class="wrote"><span>كتبها</span>${faces(o.by)}</div>` : '<div class="wrote"><span>كذبة من اللعبة</span></div>'}<b>${esc(o.t)}</b>
+      <div class="by">${o.v.length ? `<div class="wrote"><span>صدّقها</span>${faces(o.v)}</div><p class="got">${o.by.length ? 'حشهالك ' + o.by.map((x) => esc(P(x)?.name || '؟')).join('، ') : 'حشهالك لينوش'}</p>` : '<p>لم يصدّقها أحد</p>'}</div></div>`).join('')}
+    ${none.length ? `<p class="center muted rvn" style="--d:${end - .4}s">لم يكتب كذبة: ${none.map((p) => esc(p.name)).join('، ')}</p>` : ''}
+    <div class="rv true" style="--d:${end}s"><p>الجواب الصحيح</p><b>${esc(t.t)}</b>${t.v.length ? `<div class="wrote mid"><span>كشفها</span>${faces(t.v)}</div>` : '<p>لم يكشفه أحد!</p>'}</div><p class="gain" style="--d:${end + .9}s">${g ? '+' + (g | 0) : 'لا نقاط هذه المرة'}</p>${nextBtn('التالي', end + 1.3)}`;
   },
   score() { return `${top_()}${away()}<h2 class="center" style="font-size:36px">الترتيب</h2>${rank()}${nextBtn(S.round >= S.set.rounds ? 'النتيجة النهائية' : 'الجولة التالية')}`; },
   end() {
@@ -213,7 +222,7 @@ let dragging = false;
 const pct = (k, v) => ((v - LIMITS[k].min) / (LIMITS[k].max - LIMITS[k].min)) * 100 + '%';
 function render(force) {
   const scr = !room ? 'home' : !S ? 'wait' : S.phase;
-  const rest = !S ? [Date.now() - joinedAt > 12000] : scr === 'lobby' ? [S.players, S.set] : scr === 'write' ? [S.done.includes(ME.id), S.rej?.[ME.id], my.ans, my.n] : scr === 'vote' ? [my.vote, S.done.includes(ME.id)] : scr === 'score' || scr === 'end' ? [S.gid] : [S.picker];
+  const rest = !S ? [Date.now() - joinedAt > 12000] : scr === 'lobby' ? [S.players, S.set] : scr === 'write' ? [S.done.includes(ME.id), S.rej?.[ME.id], my.ans, my.n] : scr === 'vote' ? [my.vote, S.done.includes(ME.id), S.players.filter((p) => p.on).every((p) => S.done.includes(p.id))] : scr === 'score' || scr === 'end' ? [S.gid] : [S.picker];
   const k = JSON.stringify([scr, S?.round, S?.gid, muted, rest]);
   if (S && !P(ME.id) && lastSeen - joinedAt > 20000) { leave(); toast('خرجت من الغرفة'); history.replaceState(null, '', location.pathname + location.search); return render(); }
   if (k === key && !force) { const s = $('#strip'); if (s && S) { const n = document.createElement('div'); n.innerHTML = strip(); if (n.innerHTML !== s.outerHTML) s.replaceWith(n.firstChild); } return; }
@@ -229,7 +238,7 @@ function render(force) {
     if (scr === 'write') { beep(SFX.go); if (matchMedia('(hover:hover)').matches) $('#ans')?.focus(); }
     if (scr === 'pick' && S.picker === ME.id) navigator.vibrate?.(120);
     if (scr === 'vote') beep(SFX.show);
-    if (scr === 'reveal') { const n = S.opts.filter((o) => !o.ok && o.v.length).length, r = S.round; for (let i = 0; i <= n; i++) setTimeout(() => { if (S?.phase !== 'reveal' || S.round !== r) return; beep(i < n ? SFX.show : SFX.truth); app.querySelectorAll('.rv')[i]?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 600 + i * 2400); }
+    if (scr === 'reveal') { const r = S.round, { at, end } = plan(); [...at, end].forEach((d, i) => setTimeout(() => { if (S?.phase !== 'reveal' || S.round !== r) return; beep(i < at.length ? SFX.show : SFX.truth); app.querySelectorAll('.rv')[i]?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, d * 1000)); }
     if (scr === 'end') { beep(SFX.win); confetti(); }
   } else scrollTo(0, y);
   clock();
@@ -264,7 +273,7 @@ const DO = {
   kick(b) { eng.kick(b.dataset.id); }, start() { eng.start(); }, skip() { eng.skip(); }, again() { eng.again(); },
   pick(b) { my.pick = b.dataset.id; push(); },
   who(b) { profile(b.dataset.id); },
-  vote(b) { if (my.vote !== undefined) return; my.vote = +b.dataset.i; push(); render(); },
+  vote(b) { if (my.vote !== undefined) return; if (S.liars?.includes(ME.id) && my.ans && same(S.opts[+b.dataset.i], my.ans)) return toast('لا يمكنك اختيار هذا، اختر غيره'); my.vote = +b.dataset.i; push(); render(); },
 };
 app.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) { beep(SFX.tap); DO[b.dataset.do](b); } });
 app.addEventListener('submit', (e) => { e.preventDefault(); const t = $('#ans').value.trim(); if (!norm(t)) return toast('اكتب كذبة أولًا'); my.ans = t; my.n = (my.n || 0) + 1; store.set('my' + tab, { g: S.gid, r: S.round, ans: t }); document.activeElement?.blur(); push(); render(); });
