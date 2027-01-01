@@ -1,0 +1,156 @@
+/* محرك اللعبة: يعمل في هاتف المضيف فقط، وهو الحَكَم */
+const MAX_PLAYERS = 12, AWAY = 15000;
+const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+class Engine {
+  constructor(code, hostId, saved) {
+    this.onchange = () => {};
+    Object.assign(this, saved || {
+      code, hostId, phase: 'lobby', players: {}, order: [], banned: [], used: [], seq: 0, round: 0, turn: 0,
+      set: { rounds: 8, write: 60, cats: Object.keys(CATS) }, end: 0, q: null,
+    });
+    this.code = code; this.hostId = hostId;
+    this.last = Date.now();
+    for (const p of Object.values(this.players)) p.seen = Date.now();
+  }
+  save() { const { onchange, last, ...d } = this; return d; }
+  here() { const t = Date.now(); return this.order.filter((id) => id === this.hostId || t - this.players[id].seen < AWAY); }
+  mult() { return this.round === this.set.rounds ? 2 : 1; }
+
+  /* رسالة من لاعب: تحمل دائمًا حالته الكاملة، فلا يضر ضياع بعضها */
+  input(m) {
+    if (!m || typeof m.id !== 'string' || m.id.length > 24 || ['__proto__', 'constructor', 'prototype'].includes(m.id) || this.banned.includes(m.id)) return;
+    let p = this.players[m.id], ch = false;
+    if (!p) {
+      if (m.bye || this.order.length >= MAX_PLAYERS) return;
+      p = this.players[m.id] = { id: m.id, name: '', av: 0, score: 0, fooled: 0, right: 0, duped: 0 };
+      this.order.push(m.id); ch = true;
+    }
+    const wasAway = Date.now() - (p.seen || 0) > AWAY;
+    p.seen = m.bye ? 0 : Date.now();
+    if (wasAway || m.bye) ch = true;
+    const name = String(m.name || 'لاعب').trim().slice(0, 14), av = (m.av | 0) & 63;
+    if (p.name !== name || p.av !== av) { p.name = name; p.av = av; ch = true; }
+    if (m.bye && this.phase === 'lobby' && m.id !== this.hostId) { delete this.players[m.id]; this.order = this.order.filter((x) => x !== m.id); ch = true; }
+    if (!m.bye && m.r === this.round && m.g === this.gid) {
+      if (this.phase === 'pick' && m.id === this.picker && this.choices.includes(m.pick)) return this.ask(m.pick);
+      if (this.phase === 'write' && typeof m.ans === 'string' && !this.ans[m.id]) ch = this.answer(m.id, m.ans, m.n | 0) || ch;
+      if (this.phase === 'vote' && Number.isInteger(m.vote) && this.votes[m.id] === undefined) {
+        const o = this.opts[m.vote];
+        if (o && !o.by.includes(m.id)) { this.votes[m.id] = m.vote; ch = true; }
+      }
+    }
+    if (ch) this.changed();
+    this.check();
+  }
+  answer(id, text, n) {
+    text = text.replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (!norm(text)) return false;
+    if (this.q.alts.some((a) => same(a, text))) {
+      if (this.rej[id] === n) return false;
+      this.rej[id] = n; return true;
+    }
+    this.ans[id] = text; delete this.rej[id];
+    return true;
+  }
+  check() {
+    const here = this.here();
+    if (this.phase === 'write' && here.length && here.every((id) => this.ans[id])) this.toVote();
+    else if (this.phase === 'vote' && here.length && here.every((id) => this.votes[id] !== undefined)) this.toReveal();
+  }
+  go(phase, sec) { this.phase = phase; this.end = sec ? Date.now() + sec * 1000 : 0; this.changed(); }
+  changed() { this.seq++; this.onchange(); }
+
+  configure(s) { if (this.phase === 'lobby') { Object.assign(this.set, s); this.changed(); } }
+  kick(id) { if (id === this.hostId) return; this.banned.push(id); delete this.players[id]; this.order = this.order.filter((x) => x !== id); this.changed(); this.check(); }
+
+  start() {
+    if (this.phase !== 'lobby' || !this.set.cats.length) return;
+    this.gid = Math.random().toString(36).slice(2, 8);
+    for (const p of Object.values(this.players)) Object.assign(p, { score: 0, fooled: 0, right: 0, duped: 0 });
+    this.round = 0; this.turn = Math.floor(Math.random() * this.order.length);
+    this.next();
+  }
+  next() {
+    if (this.round >= this.set.rounds) return this.go('end');
+    this.round++;
+    const here = this.here();
+    this.picker = here[this.turn++ % here.length];
+    this.choices = shuffle(this.set.cats).slice(0, 4);
+    if (this.choices.length === 1) return this.ask(this.choices[0]);
+    this.go('pick', 15);
+  }
+  ask(cat) {
+    let pool = QUESTIONS.filter((q) => q.c === cat && !this.used.includes(q.id));
+    if (!pool.length) {
+      pool = QUESTIONS.filter((q) => q.c === cat);
+      const ids = pool.map((q) => q.id);
+      this.used = this.used.filter((i) => !ids.includes(i));
+    }
+    this.q = pool[Math.floor(Math.random() * pool.length)];
+    this.used.push(this.q.id);
+    this.ans = {}; this.rej = {}; this.votes = {}; this.opts = [];
+    this.go('write', this.set.write);
+  }
+  toVote() {
+    const o = [];
+    for (const [id, t] of Object.entries(this.ans)) {
+      const hit = o.find((x) => same(x.t, t));
+      if (hit) hit.by.push(id); else o.push({ t, by: [id] });
+    }
+    /* لا تقل الخيارات عن أربعة، ولو لعبت وحدك */
+    for (const d of shuffle(this.q.d)) if (o.length < 3 && !o.some((x) => same(x.t, d))) o.push({ t: d, by: [], bot: 1 });
+    o.push({ t: this.q.a, by: [], ok: 1 });
+    this.opts = shuffle(o);
+    this.go('vote', 30 + Math.max(0, o.length - 5) * 3);
+  }
+  toReveal() {
+    const gain = {}, k = this.mult();
+    this.opts.forEach((o) => { o.v = []; });
+    for (const [id, i] of Object.entries(this.votes)) {
+      const o = this.opts[i], p = this.players[id];
+      if (!p) continue;
+      o.v.push(id);
+      if (o.ok) { gain[id] = (gain[id] || 0) + 1000 * k; p.right++; }
+      else {
+        p.duped++;
+        for (const b of o.by) if (this.players[b]) { gain[b] = (gain[b] || 0) + 500 * k; this.players[b].fooled++; }
+      }
+    }
+    for (const [id, g] of Object.entries(gain)) this.players[id].score += g;
+    this.gain = gain;
+    const shown = this.opts.filter((o) => !o.ok && o.v.length).length;
+    this.go('reveal', 9 + shown * 2.4 + 4);
+  }
+  /* زر «التالي» عند المضيف، أو انتهاء الوقت */
+  skip() {
+    ({
+      pick: () => this.ask(shuffle(this.choices)[0]), write: () => this.toVote(), vote: () => this.toReveal(),
+      reveal: () => this.go('score', 9), score: () => this.next(),
+    }[this.phase] || (() => {}))();
+  }
+  again() { this.round = 0; this.order = this.here(); for (const id of Object.keys(this.players)) if (!this.order.includes(id)) delete this.players[id]; this.go('lobby'); }
+  tick() {
+    const t = Date.now(), gap = t - this.last;
+    this.last = t;
+    if (!this.end) return;
+    if (gap > 4000) { this.end += gap; for (const p of Object.values(this.players)) p.seen += gap; this.changed(); return; }
+    if (t >= this.end) this.skip(); else this.check();
+  }
+  /* ما يُرسل للجميع: الجواب الصحيح لا يخرج قبل الكشف */
+  view() {
+    const here = this.here(), P = this.phase;
+    const v = {
+      code: this.code, host: this.hostId, seq: this.seq, gid: this.gid, phase: P, round: this.round, set: this.set,
+      left: this.end ? Math.max(0, this.end - Date.now()) : 0, mult: this.mult(),
+      players: this.order.map((id) => { const p = this.players[id]; return { id, name: p.name, av: p.av, score: p.score, fooled: p.fooled, right: p.right, duped: p.duped, on: here.includes(id) }; }),
+    };
+    if (P === 'pick') Object.assign(v, { picker: this.picker, choices: this.choices });
+    if (['write', 'vote', 'reveal'].includes(P)) v.q = { t: this.q.q, c: this.q.c };
+    if (P === 'write') Object.assign(v, { done: Object.keys(this.ans), rej: this.rej });
+    if (P === 'vote') Object.assign(v, { done: Object.keys(this.votes), opts: this.opts.map((o) => o.t) });
+    if (P === 'reveal') Object.assign(v, { opts: this.opts, gain: this.gain });
+    if (P === 'score') v.gain = this.gain;
+    return v;
+  }
+}
