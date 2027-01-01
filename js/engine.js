@@ -85,7 +85,7 @@ class Engine {
     this.picker = here[this.turn++ % here.length];
     this.choices = shuffle(this.set.cats).slice(0, 4);
     if (this.choices.length === 1) return this.ask(this.choices[0]);
-    this.go('pick', 15);
+    this.go('pick');
   }
   ask(cat) {
     let pool = QUESTIONS.filter((q) => q.c === cat && !this.used.includes(q.id));
@@ -126,22 +126,23 @@ class Engine {
     }
     for (const [id, g] of Object.entries(gain)) this.players[id].score += g;
     this.gain = gain;
-    const shown = this.opts.filter((o) => !o.ok && o.v.length).length;
-    this.go('reveal', 9 + shown * 2.4 + 4);
+    this.go('reveal'); /* بلا مؤقت: المضيف يضغط «التالي» */
   }
   /* زر «التالي» عند المضيف، أو انتهاء الوقت */
   skip() {
     ({
       pick: () => this.ask(shuffle(this.choices)[0]), write: () => this.toVote(), vote: () => this.toReveal(),
-      reveal: () => this.go('score', 9), score: () => this.next(),
+      reveal: () => this.go('score'), score: () => this.next(),
     }[this.phase] || (() => {}))();
   }
   again() { this.round = 0; this.order = this.here(); for (const id of Object.keys(this.players)) if (!this.order.includes(id)) delete this.players[id]; this.go('lobby'); }
   tick() {
     const t = Date.now(), gap = t - this.last;
     this.last = t;
+    if (gap > 4000) { if (this.end) this.end += gap; for (const p of Object.values(this.players)) p.seen += gap; this.changed(); return; }
+    /* من عليه الدور خرج تمامًا: نختار فئة عشوائية بدلًا منه */
+    if (this.phase === 'pick' && !this.here().includes(this.picker)) return this.skip();
     if (!this.end) return;
-    if (gap > 4000) { this.end += gap; for (const p of Object.values(this.players)) p.seen += gap; this.changed(); return; }
     if (t >= this.end) this.skip(); else this.check();
   }
   /* ما يُرسل للجميع: الجواب الصحيح لا يخرج قبل الكشف */

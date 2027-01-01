@@ -102,6 +102,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .ph{margin-top:14px}.ph img{display:block;width:100%;height:min(34vh,270px);object-fit:contain;background:#EADBB8;border-radius:16px}.ph.fl img{width:auto;max-width:100%;height:min(24vh,180px);margin:auto;border-radius:8px;background:none;box-shadow:0 0 0 1px #0003}.small .ph img{height:min(24vh,190px)}.small .ph.fl img{height:min(16vh,120px)}
 .ph figcaption{font-size:13px;margin-top:6px}.ph a{color:var(--soft)}
 /* الكشف */
+.nx{animation:rise .4s both;animation-delay:var(--d)}
 .rv{background:var(--deep);border-radius:20px;padding:14px 16px;animation:rise .45s both;animation-delay:var(--d)}
 .rv b{font-size:20px;display:block;line-height:1.4}.rv .by{font-size:15px;animation:rise .4s both;animation-delay:calc(var(--d) + 1s)}
 .rv.true{background:var(--ok);color:#fff;text-align:center;padding:20px}.rv.true b{font-family:Lalezar;font-weight:400;font-size:38px;line-height:1.25}

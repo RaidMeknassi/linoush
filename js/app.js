@@ -89,7 +89,7 @@ const I = {
   re: '<svg class="re" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>',
 };
 const btnSnd = () => `<button class="icon" data-do="mute" aria-label="${muted ? 'تشغيل الصوت' : 'كتم الصوت'}">${I.snd()}</button>`;
-const top_ = () => `<div class="top"><span>${S.round}/${S.set.rounds}</span><div class="bar"><i></i></div><span class="sec"></span>${btnSnd()}</div>${strip()}`;
+const top_ = () => `<div class="top"><span>${S.round}/${S.set.rounds}</span>${S.end ? '<div class="bar"><i></i></div><span class="sec"></span>' : '<span class="grow"></span>'}${btnSnd()}</div>${strip()}`;
 const away = () => eng ? '' : '<p class="away" id="away" hidden>ننتظر هاتف المضيف... اطلب منه أن يفتح اللعبة.</p>';
 const qcard = (sm) => { const c = CATS[S.q.c] || { name: '', color: '#333' }; return `${S.mult > 1 ? '<p class="dbl">الجولة الأخيرة: النقاط مضاعفة!</p>' : ''}<section class="card qcard ${sm ? 'small' : ''}"><span class="tag" style="background:${c.color}">${c.name}</span><h2>${esc(S.q.t)}</h2>${photo(S.phase === 'reveal')}</section>`; };
 /* صور حقيقية: الأعلام محفوظة هنا، والباقي من ويكيميديا كومنز */
@@ -103,6 +103,7 @@ app.addEventListener('error', (e) => {
 }, true);
 const hostBtn = (t) => eng ? `<button class="ghost push" data-do="skip">${t}</button>` : '';
 /* شريط اللاعبين: رمادي = لم يجب بعد، ملوّن = أجاب. اضغط على لاعب لترى ملفه */
+const nextBtn = (t, d = 0) => eng ? `<button class="btn push nx" style="--d:${d}s" data-do="skip">${t}</button>` : '<p class="center push">ننتظر المضيف ليكمل...</p>';
 const strip = () => `<div class="strip" id="strip">${S.players.map((p) => { const w = ['write', 'vote'].includes(S.phase), d = S.done?.includes(p.id), st = p.ch ? 'غشاش' : !p.on ? 'غير متصل' : p.out ? 'خرج' : w ? (d ? 'أجاب' : 'يفكر') : ''; return `<button data-do="who" data-id="${esc(p.id)}" class="${w && !d ? 'wait' : ''} ${p.ch ? 'cheat' : ''} ${p.on ? '' : 'off'}" aria-label="ملف ${esc(p.name)}${st ? '، ' + st : ''}">${mask(p.av)}<b>${esc(p.name)}</b>${p.ch ? '<em>غشاش</em>' : w && d ? '<i>✓</i>' : ''}</button>`; }).join('')}</div>`;
 let alarmT;
 function alarm(p) {
@@ -173,9 +174,9 @@ const V = {
   reveal() {
     const lies = S.opts.filter((o) => !o.ok && o.v.length), t = S.opts.find((o) => o.ok), step = 2.4, d = .6 + lies.length * step, g = S.gain[ME.id];
     return `${top_()}${away()}${qcard(1)}${lies.map((o, i) => `<div class="rv" style="--d:${.6 + i * step}s"><b>${esc(o.t)}</b>${faces(o.v)}<p class="by" style="margin-top:8px">${o.by.length ? 'حشهالك ' + o.by.map((x) => esc(P(x)?.name || '؟')).join('، ') : 'حشهالك لينوش'}</p></div>`).join('')}
-    <div class="rv true" style="--d:${d}s"><p>الحقيقة</p><b>${esc(t.t)}</b>${t.v.length ? faces(t.v) : '<p>لم يكشفها أحد!</p>'}</div><p class="gain" style="--d:${d + .9}s">${g ? '+' + (g | 0) : 'لا نقاط هذه المرة'}</p>${hostBtn('التالي')}`;
+    <div class="rv true" style="--d:${d}s"><p>الحقيقة</p><b>${esc(t.t)}</b>${t.v.length ? faces(t.v) : '<p>لم يكشفها أحد!</p>'}</div><p class="gain" style="--d:${d + .9}s">${g ? '+' + (g | 0) : 'لا نقاط هذه المرة'}</p>${nextBtn('التالي', d + 1.3)}`;
   },
-  score() { return `${top_()}${away()}<h2 class="center" style="font-size:36px">الترتيب</h2>${rank()}${hostBtn('الجولة التالية')}`; },
+  score() { return `${top_()}${away()}<h2 class="center" style="font-size:36px">الترتيب</h2>${rank()}${nextBtn(S.round >= S.set.rounds ? 'النتيجة النهائية' : 'الجولة التالية')}`; },
   end() {
     const r = ranked(), hi = r[0]?.score, lo = r[r.length - 1]?.score, mt = Math.max(0, ...r.map((p) => p.tricks | 0));
     const title = (c, t, ps, note, d) => ps.length ? `<section class="ttl ${c}" style="--d:${d}s"><p>${t}</p><div class="tf">${ps.slice(0, 4).map((p) => mask(p.av)).join('')}${c === 'top1' ? `<img class="cup" src="trophy.webp" width="232" height="480" alt="كأس الدماغ الذهبي">` : ''}${c === 'dumb' ? `<img class="cup" src="poop.webp" width="249" height="640" alt="جائزة الأغبى">` : ''}</div><h2>${ps.map((p) => esc(p.name)).join(' و')}</h2><small>${note}</small></section>` : '';
