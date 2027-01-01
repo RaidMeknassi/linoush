@@ -161,7 +161,7 @@ class Engine {
     if (P === 'pick') Object.assign(v, { picker: this.picker, choices: this.choices });
     if (['write', 'vote', 'reveal'].includes(P)) v.q = { k: this.q.k, n: this.cnt[this.q.k] | 0, t: this.q.q, c: this.q.c, im: this.q.late && P !== 'reveal' ? '' : this.q.img };
     if (P === 'write') Object.assign(v, { done: Object.keys(this.ans), rej: this.rej });
-    if (P === 'vote') Object.assign(v, { done: Object.keys(this.votes), opts: this.opts.map((o) => o.t) });
+    if (P === 'vote') Object.assign(v, { done: Object.keys(this.votes), liars: Object.keys(this.ans), opts: this.opts.map((o) => o.t) });
     if (P === 'reveal') Object.assign(v, { opts: this.opts, gain: this.gain });
     if (P === 'score') v.gain = this.gain;
     return v;

@@ -7,19 +7,7 @@ function norm(s) {
     .replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter(Boolean)
     .map((w) => (w.length > 4 && w.startsWith('ال') ? w.slice(2) : w)).join(' ');
 }
-function lev(a, b) {
-  let p = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const c = [i];
-    for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1]));
-    p = c;
-  }
-  return p[b.length];
-}
-function same(a, b) {
-  a = norm(a); b = norm(b);
-  if (a === b) return true;
-  if (/\d/.test(a + b) || Math.min(a.length, b.length) < 5) return false;
-  return lev(a, b) <= 1;
-}
+/* تطابق تام بعد توحيد الإملاء (الهمزات، التاء المربوطة، ال، الأرقام).
+   تغيير حرف واحد يُعد كذبة مقبولة: «نقلاوة» فخ لغوي وليست «بقلاوة». */
+const same = (a, b) => norm(a) === norm(b);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

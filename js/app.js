@@ -80,7 +80,7 @@ function got(v) {
   S = v; S.end = !!v.left;
   remember(v.q);
   if (!eng && P(ME.id) && !P(ME.id).sn && Date.now() - toldAt > 4000) { toldAt = Date.now(); net.send('h', { id: ME.id, seen: seenQ }); }
-  if (v.phase === 'write' && my.n && v.rej?.[ME.id] === my.n) delete my.ans; /* كتب الحقيقة: ليست كذبته */
+  if (v.phase === 'write' && my.n && v.rej?.[ME.id] === my.n) { delete my.ans; store.set('my' + tab, null); } /* كتب الحقيقة: ليست كذبته */
   const bk = store.get('my' + tab); if (!my.ans && bk && bk.g === v.gid && bk.r === v.round && v.phase !== 'write') my.ans = bk.ans;
   render();
 }
@@ -192,7 +192,7 @@ const V = {
   },
   vote() {
     const v = my.vote;
-    return `${top_()}${away()}${qcard(1)}<h2 class="center">أين الحقيقة؟</h2><div class="opts">${S.opts.map((t, i) => { const mine = my.ans && same(t, my.ans); return `<button class="opt ${mine ? 'mine' : ''} ${v === i ? 'sel' : ''}" data-do="vote" data-i="${i}" ${mine || v !== undefined || S.done.includes(ME.id) ? 'disabled style="opacity:' + (v === i ? 1 : .55) + '"' : ''}>${esc(t)}${mine ? '<small>كذبتك أنت</small>' : ''}</button>`; }).join('')}</div>${hostBtn('تخطَّ الانتظار')}`;
+    return `${top_()}${away()}${qcard(1)}<h2 class="center">أين الحقيقة؟</h2><div class="opts">${S.opts.map((t, i) => { const mine = S.liars?.includes(ME.id) && my.ans && same(t, my.ans); return `<button class="opt ${mine ? 'mine' : ''} ${v === i ? 'sel' : ''}" data-do="vote" data-i="${i}" ${mine || v !== undefined || S.done.includes(ME.id) ? 'disabled style="opacity:' + (v === i ? 1 : .55) + '"' : ''}>${esc(t)}${mine ? '<small>كذبتك أنت</small>' : ''}</button>`; }).join('')}</div>${hostBtn('تخطَّ الانتظار')}`;
   },
   reveal() {
     const lies = S.opts.filter((o) => !o.ok && o.v.length), t = S.opts.find((o) => o.ok), step = 2.4, d = .6 + lies.length * step, g = S.gain[ME.id];
