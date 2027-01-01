@@ -1,7 +1,7 @@
 /* رسوم اللعبة: أقنعة اللاعبين، كلها مرسومة بالكود */
 const AVC = ['#F26B4E', '#F7B733', '#35B38A', '#4FA3E3', '#B784E8', '#EF7FA8', '#9CBF3B', '#E0D3B8'];
-/* 64 قناعًا مرسومًا (0-63)، ثم 21 وجهًا من مجلد avatars (64-84) */
-const FACES = 21;
+/* 64 قناعًا مرسومًا (0-63)، ثم 32 صورة من مجلد avatars (64-95) */
+const FACES = 32;
 function mask(n) {
   if ((n | 0) >= 64) return `<img class="mask" src="avatars/${Math.min(n | 0, 63 + FACES) - 64}.webp?v=2" alt="">`;
   n = (n | 0) & 63;
