@@ -55,6 +55,14 @@ svg{display:block}
 .chip{background:var(--deep);border-radius:99px;padding:8px 14px;font-size:15px;min-height:42px;color:var(--on)}
 .chip[aria-pressed=true]{background:var(--sun);color:var(--ink);font-weight:700}
 .set{display:grid;gap:8px}.set>h3{font-size:21px}
+.slide{background:var(--deep);border-radius:20px;padding:14px 18px 10px;display:grid;grid-template-columns:1fr auto;align-items:center}
+.slide label{font-family:Lalezar;font-size:21px}.val b{font-family:Lalezar;font-weight:400;font-size:38px;line-height:1;color:var(--sun);font-variant-numeric:tabular-nums}
+.slide input,.ends{grid-column:1/-1}.ends{display:flex;justify-content:space-between;font-size:14px;opacity:.85}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:none;touch-action:pan-y;cursor:grab;--t:linear-gradient(to left,var(--sun) var(--p),#2C635B var(--p))}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:9px;background:var(--t)}
+input[type=range]::-moz-range-track{height:12px;border-radius:9px;background:var(--t)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-11px;border-radius:50%;background:var(--cream);border:7px solid var(--sun)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--cream);border:7px solid var(--sun)}
 /* الجولة */
 .top{display:flex;align-items:center;gap:12px;font-weight:700;font-size:15px}
 .bar{flex:1;height:12px;border-radius:9px;background:var(--deep);overflow:hidden}.bar i{display:block;height:100%;background:var(--sun);border-radius:9px;transform-origin:right;transition:transform .25s linear}

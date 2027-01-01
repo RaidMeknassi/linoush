@@ -30,7 +30,7 @@ async function enter(code, asHost, saved) {
   let dirty = false;
   if (asHost) {
     eng = new Engine(code, ME.id, saved);
-    if (!saved) { eng.used = store.get('used', []); Object.assign(eng.set, store.get('set', {})); eng.set.rounds = ROUNDS; if (!TIMES.includes(eng.set.write)) eng.set.write = 60; eng.set.cats = eng.set.cats.filter((c) => CATS[c]); }
+    if (!saved) { eng.used = store.get('used', []); Object.assign(eng.set, store.get('set', {})); if (!store.get('sl')) { eng.set.rounds = LIMITS.rounds.def; store.set('sl', 1); } for (const k in LIMITS) { const l = LIMITS[k]; if (!(eng.set[k] >= l.min && eng.set[k] <= l.max)) eng.set[k] = l.def; } eng.set.cats = eng.set.cats.filter((c) => CATS[c]); }
     eng.onchange = () => { if (!dirty) { dirty = true; queueMicrotask(() => { dirty = false; const v = eng.view(); got(v); net.send('p', v); store.set('host', { at: Date.now(), d: eng.save() }); store.set('used', eng.used); }); } };
     push();
     eng.changed();
@@ -105,7 +105,7 @@ const V = {
     ${h ? `<button class="btn" data-do="join" data-c="${h}">انضم إلى الغرفة ${h}</button><button class="ghost" data-do="nohash">أنشئ غرفة أخرى</button>`
       : `<button class="btn" data-do="create">أنشئ غرفة جديدة</button><div class="or"><input class="field grow" id="code" inputmode="numeric" maxlength="6" placeholder="رمز الغرفة" aria-label="رمز الغرفة"><button class="btn alt" data-do="joincode">ادخل</button></div>`}
     ${isApp() ? '' : `<button class="ghost dl" data-do="install">${dlIcon}<span>حمّل اللعبة على هاتفك</span></button><p class="card" id="dlhow" hidden></p>`}
-    <ol class="how"><li>يظهر سؤال غريب، فيكتب كل لاعب جوابًا كاذبًا يبدو صحيحًا.</li><li>تختلط الأكاذيب بالجواب الصحيح، وعليك أن تكشفه.</li><li>نقطتان (+2) إن كشفت الحقيقة، ونقطة (+1) عن كل صاحب خدعته. اللعبة 10 جولات.</li></ol>`;
+    <ol class="how"><li>يظهر سؤال غريب، فيكتب كل لاعب جوابًا كاذبًا يبدو صحيحًا.</li><li>تختلط الأكاذيب بالجواب الصحيح، وعليك أن تكشفه.</li><li>نقطتان (+2) إن كشفت الحقيقة، ونقطة (+1) عن كل صاحب خدعته.</li></ol>`;
   },
   wait() {
     const q = Date.now() - joinedAt > 12000;
@@ -113,13 +113,13 @@ const V = {
     ${q ? `<p id="nohost">تأكد من الرمز ${esc(room)}، وأن المضيف يفتح اللعبة في هاتفه. سنستمر في المحاولة.</p>` : ''}</div><button class="ghost" data-do="home">رجوع</button>`;
   },
   lobby() {
-    const seg = (k, arr, u) => `<div class="chips">${arr.map((n) => `<button class="chip" data-do="set" data-k="${k}" data-v="${n}" aria-pressed="${S.set[k] === n}">${n} ${u}</button>`).join('')}</div>`;
+    const slide = (k, t, u) => { const l = LIMITS[k], v = S.set[k]; return `<section class="slide"><label for="r_${k}">${t}</label><p class="val"><b id="v_${k}">${v | 0}</b> ${u}</p><input type="range" id="r_${k}" data-k="${k}" min="${l.min}" max="${l.max}" step="${l.step}" value="${v | 0}" style="--p:${pct(k, v)}"><p class="ends"><span>${l.min}</span><span>${l.max}</span></p></section>`; };
     const qr = qrcode(0, 'M'); qr.addData(link()); qr.make();
     return `<div class="row"><button class="ghost" data-do="home">خروج</button><span class="grow"></span>${btnSnd()}</div>
     <section class="card"><div class="row"><div class="grow"><p class="muted">رمز الغرفة</p><p class="code">${esc(S.code)}</p></div><div class="qr" aria-label="رمز QR للانضمام">${qr.createSvgTag({ scalable: true, margin: 0 })}</div></div>
     <button class="btn" data-do="share" style="margin-top:14px">أرسل الرابط لأصحابك</button></section>${away()}
     <h2>اللاعبون (${S.players.length})</h2><ul class="plist">${S.players.map((p) => `<li class="${p.on ? '' : 'off'}">${mask(p.av)}${esc(p.name)}${p.id === S.host ? '<small>المضيف</small>' : ''}${eng && p.id !== ME.id ? `<button class="x" data-do="kick" data-id="${esc(p.id)}" aria-label="إخراج ${esc(p.name)}">×</button>` : ''}</li>`).join('')}</ul>
-    ${eng ? `<section class="set"><h3>وقت كتابة الكذبة</h3>${seg('write', TIMES, 'ثانية')}</section>
+    ${eng ? `${slide('rounds', 'عدد الجولات', '')}${slide('write', 'وقت كتابة الكذبة', 'ثانية')}
     <section class="set"><div class="row"><h3 class="grow" style="font-size:21px">الفئات (${S.set.cats.length})</h3><button class="ghost" data-do="all">${S.set.cats.length === Object.keys(CATS).length ? 'إلغاء الكل' : 'اختر الكل'}</button></div><div class="chips">${Object.values(CATS).map((c) => `<button class="chip" data-do="cat" data-id="${c.id}" aria-pressed="${S.set.cats.includes(c.id)}">${c.name}</button>`).join('')}</div></section>
     <button class="btn push" data-do="start" ${S.set.cats.length ? '' : 'disabled'}>${S.players.length < 2 ? 'جرّب وحدك' : 'ابدأ اللعبة'}</button><p class="muted center">أبقِ اللعبة مفتوحة في هاتفك، فهو الذي يدير الغرفة.</p>`
       : `<p class="center push">عدد الجولات: ${S.set.rounds}، وعدد الفئات: ${S.set.cats.length}. ننتظر المضيف ليبدأ.</p>`}`;
@@ -152,13 +152,16 @@ const V = {
   },
 };
 
+let dragging = false;
+const pct = (k, v) => ((v - LIMITS[k].min) / (LIMITS[k].max - LIMITS[k].min)) * 100 + '%';
 function render(force) {
   const scr = !room ? 'home' : !S ? 'wait' : S.phase;
   const rest = !S ? [Date.now() - joinedAt > 12000] : scr === 'lobby' ? [S.players, S.set] : scr === 'write' ? [S.done.includes(ME.id), S.rej?.[ME.id], my.ans, my.n] : scr === 'vote' ? [my.vote, S.done.includes(ME.id)] : scr === 'score' || scr === 'end' ? [S.gid] : [S.picker];
   const k = JSON.stringify([scr, S?.round, S?.gid, muted, rest]);
   if (S && !P(ME.id) && lastSeen - joinedAt > 20000) { leave(); toast('خرجت من الغرفة'); history.replaceState(null, '', location.pathname + location.search); return render(); }
   if (k === key && !force) { const s = $('#strip'); if (s && S) s.outerHTML = strip(); return; }
-  key = k;
+  if (dragging && scr === 'lobby') return;
+  dragging = false; key = k;
   const fresh = lastPhase !== scr + S?.round; lastPhase = scr + S?.round;
   document.body.dataset.p = scr; 
   const y = scrollY;
@@ -194,7 +197,6 @@ const DO = {
   },
   mute() { muted = !muted; store.set('mute', muted); render(true); },
   async share() { const d = { title: 'لينوش', text: 'العب معي لينوش! رمز الغرفة: ' + room, url: link() }; try { if (navigator.share) return await navigator.share(d); } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(link()); toast('نُسخ الرابط'); } catch { prompt('انسخ الرابط:', link()); } },
-  set(b) { eng.configure({ [b.dataset.k]: +b.dataset.v }); store.set('set', eng.set); },
   cat(b) { const c = eng.set.cats, i = b.dataset.id; eng.configure({ cats: c.includes(i) ? c.filter((x) => x !== i) : [...c, i] }); store.set('set', eng.set); },
   all() { const a = Object.keys(CATS); eng.configure({ cats: eng.set.cats.length === a.length ? [] : a }); store.set('set', eng.set); },
   kick(b) { eng.kick(b.dataset.id); }, start() { eng.start(); }, skip() { eng.skip(); }, again() { eng.again(); },
@@ -203,6 +205,9 @@ const DO = {
 };
 app.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) { beep(SFX.tap); DO[b.dataset.do](b); } });
 app.addEventListener('submit', (e) => { e.preventDefault(); const t = $('#ans').value.trim(); if (!norm(t)) return toast('اكتب كذبة أولًا'); my.ans = t; my.n = (my.n || 0) + 1; store.set('my' + tab, { g: S.gid, r: S.round, ans: t }); document.activeElement?.blur(); push(); render(); });
+/* شريط السحب: الرقم يتغير أثناء السحب، ويُرسل للجميع عند الإفلات */
+app.addEventListener('input', (e) => { const r = e.target; if (r.type !== 'range') return; dragging = true; $('#v_' + r.dataset.k).textContent = r.value; r.style.setProperty('--p', pct(r.dataset.k, r.value)); });
+app.addEventListener('change', (e) => { const r = e.target; if (r.type !== 'range') return; dragging = false; eng.configure({ [r.dataset.k]: +r.value }); store.set('set', eng.set); });
 app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'code') DO.joincode(); });
 window.addEventListener('hashchange', () => { if (hashRoom() !== room) { if (room) leave(); render(true); } });
 

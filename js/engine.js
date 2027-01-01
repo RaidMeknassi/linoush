@@ -1,6 +1,7 @@
 /* محرك اللعبة: يعمل في هاتف المضيف فقط، وهو الحَكَم */
 /* القواعد: غيّر الأرقام هنا */
-const ROUNDS = 10, TIMES = [15, 30, 45, 60], PT_TRUTH = 2, PT_FOOL = 1;
+const LIMITS = { rounds: { min: 3, max: 20, step: 1, def: 10 }, write: { min: 10, max: 60, step: 5, def: 60 } },
+   PT_TRUTH = 2, PT_FOOL = 1;
 const MAX_PLAYERS = 12, AWAY = 15000;
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -9,7 +10,7 @@ class Engine {
     this.onchange = () => {};
     Object.assign(this, saved || {
       code, hostId, phase: 'lobby', players: {}, order: [], banned: [], used: [], seq: 0, round: 0, turn: 0,
-      set: { rounds: ROUNDS, write: 60, cats: Object.keys(CATS) }, end: 0, q: null,
+      set: { rounds: LIMITS.rounds.def, write: LIMITS.write.def, cats: Object.keys(CATS) }, end: 0, q: null,
     });
     this.code = code; this.hostId = hostId;
     this.last = Date.now();
