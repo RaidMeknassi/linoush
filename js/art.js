@@ -3,7 +3,7 @@ const AVC = ['#F26B4E', '#F7B733', '#35B38A', '#4FA3E3', '#B784E8', '#EF7FA8', '
 /* 64 قناعًا مرسومًا (0-63)، ثم 21 وجهًا من مجلد avatars (64-84) */
 const FACES = 21;
 function mask(n) {
-  if ((n | 0) >= 64) return `<img class="mask" src="avatars/${Math.min(n | 0, 63 + FACES) - 64}.webp" alt="">`;
+  if ((n | 0) >= 64) return `<img class="mask" src="avatars/${Math.min(n | 0, 63 + FACES) - 64}.webp?v=2" alt="">`;
   n = (n | 0) & 63;
   const c = AVC[n & 7], f = n >> 3, k = '#21180F';
   const ears = ['<path d="M14 36 8 6l26 14zM66 36l6-30-26 14z"/>', '<circle cx="17" cy="20" r="12"/><circle cx="63" cy="20" r="12"/>',
