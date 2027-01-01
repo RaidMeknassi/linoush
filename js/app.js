@@ -85,9 +85,14 @@ const top_ = () => `<div class="top"><span>${S.round}/${S.set.rounds}</span><div
 const away = () => eng ? '' : '<p class="away" id="away" hidden>ننتظر هاتف المضيف... اطلب منه أن يفتح اللعبة.</p>';
 const qcard = (sm) => { const c = CATS[S.q.c] || { name: '', color: '#333' }; return `${S.mult > 1 ? '<p class="dbl">الجولة الأخيرة: النقاط مضاعفة!</p>' : ''}<section class="card qcard ${sm ? 'small' : ''}"><span class="tag" style="background:${c.color}">${c.name}</span><h2>${esc(S.q.t)}</h2>${photo(S.phase === 'reveal')}</section>`; };
 /* صور حقيقية: الأعلام محفوظة هنا، والباقي من ويكيميديا كومنز */
-const imgUrl = (k) => k.startsWith('flag:') ? 'flags/' + k.slice(5) + '.svg' : 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(k) + '?width=500';
+const imgUrl = (k) => k.startsWith('flag:') ? 'flags/' + k.slice(5) + '.svg' : photoUrl(k);
 const photo = (rv) => { const k = S.q.im; if (!k || !IMGS.has(k)) return ''; const f = k.startsWith('flag:'); return `<figure class="ph ${f ? 'fl' : ''}"><img src="${esc(imgUrl(k))}" alt="صورة السؤال" referrerpolicy="no-referrer">${rv && !f ? `<figcaption><a href="https://commons.wikimedia.org/wiki/File:${esc(encodeURIComponent(k))}" target="_blank" rel="noopener">مصدر الصورة وصاحبها: ويكيميديا كومنز</a></figcaption>` : ''}</figure>`; };
-app.addEventListener('error', (e) => { const f = e.target.closest?.('.ph'); if (f) f.innerHTML = '<p class="muted">تعذّر تحميل الصورة</p>'; }, true);
+app.addEventListener('error', (e) => {
+  const i = e.target, f = i.closest?.('.ph'), k = S?.q?.im; if (!f || !k) return;
+  const n = i.dataset.n = +(i.dataset.n || 0) + 1; /* نعيد المحاولة مرتين من مسار آخر */
+  if (n <= 2 && !k.startsWith('flag:')) setTimeout(() => { i.src = n === 1 ? photoByName(k) : photoUrl(k) + '?r=' + n; }, 900 * n);
+  else f.innerHTML = '<p class="muted">تعذّر تحميل الصورة</p>';
+}, true);
 const hostBtn = (t) => eng ? `<button class="ghost push" data-do="skip">${t}</button>` : '';
 const strip = () => `<div class="strip" id="strip">${S.players.filter((p) => p.on).map((p) => `<span class="${S.done?.includes(p.id) ? 'on' : ''}" title="${esc(p.name)}">${mask(p.av)}</span>`).join('')}</div>`;
 const faces = (ids) => `<div class="who">${ids.map(P).filter(Boolean).map((p) => `<span>${esc(p.name)}${mask(p.av)}</span>`).join('')}</div>`;

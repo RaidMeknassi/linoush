@@ -1,5 +1,5 @@
-<!DOCTYPE html><meta charset=utf-8><body style="margin:0;font:12px sans-serif;background:#fff"><div id=g style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px"></div><p id=s></p>
-<script src="js/questions.js"></script><script>
-const p=+new URLSearchParams(location.search).get('p')||0,N=30,u=[...IMGS].filter(k=>!k.startsWith('flag:')).slice(p*N,p*N+N);let ok=0,bad=[];
-u.forEach((k,i)=>{const d=document.createElement('div');const q=QUESTIONS.find(q=>q.img===k);d.innerHTML='<img style="width:100%;height:120px;object-fit:contain;background:#eee"><br>'+(i+p*N)+' ';d.append(q.a+' / '+q.q.slice(0,28));const m=d.firstChild;m.referrerPolicy='no-referrer';
-m.onload=()=>{ok++;s.textContent='ok '+ok+' of '+u.length+' bad '+bad.join(' ; ')};m.onerror=()=>{bad.push(k);s.textContent='ok '+ok+' of '+u.length+' bad '+bad.join(' ; ')};setTimeout(()=>m.src='https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(k)+'?width=500',i*120);g.append(d)})</script>
+<!DOCTYPE html><meta charset=utf-8><body style="margin:0;font:12px sans-serif;background:#fff"><div id=g style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px"></div><p id=s></p>
+<script src="js/questions.js"></script><script src="js/photos.js"></script><script>
+const p=+new URLSearchParams(location.search).get('p')||0,N=40,u=[...IMGS].filter(k=>!k.startsWith('flag:')).slice(p*N,p*N+N);let ok=0,bad=[];
+u.forEach((k,i)=>{const d=document.createElement('div');const q=QUESTIONS.find(q=>q.img===k);d.innerHTML='<img style="width:100%;height:110px;object-fit:contain;background:#eee"><br>'+(i+p*N)+' ';d.append(q.a+' / '+q.q.slice(0,28));const m=d.firstChild;m.referrerPolicy='no-referrer';
+m.onload=()=>{ok++;s.textContent='ok '+ok+' of '+u.length+' bad '+bad.join(' ; ')};m.onerror=()=>{bad.push(k);s.textContent='ok '+ok+' of '+u.length+' bad '+bad.join(' ; ')};setTimeout(()=>m.src=photoUrl(k),i*250);g.append(d)})</script>
