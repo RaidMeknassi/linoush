@@ -155,9 +155,10 @@ const V = {
   },
   score() { return `${top_()}${away()}<h2 class="center" style="font-size:36px">الترتيب</h2>${rank()}${hostBtn('الجولة التالية')}`; },
   end() {
-    const r = ranked(), w = r[0], best = (k) => { const m = [...S.players].sort((a, b) => b[k] - a[k])[0]; return m && m[k] ? m : null; };
-    const aw = [['fooled', 'ملك الكذب', (n) => `خُدع بأكاذيبه ${n} مرة`], ['right', 'كاشف الحقيقة', (n) => `أصاب ${n} مرة`], ['duped', 'الطيّب', (n) => `صدّق الكذب ${n} مرة`]].map(([k, t, f]) => { const p = best(k); return p ? `<div><h3>${t}</h3><b>${esc(p.name)}</b><br>${f(p[k] | 0)}</div>` : ''; }).join('');
-    return `${away()}<section class="win">${w ? mask(w.av) : ''}<h2>${r.length > 1 && r[1].score === w.score ? 'تعادل في القمة!' : 'الفائز: ' + esc(w?.name)}</h2></section>${rank()}<div class="aw">${aw}</div>
+    const r = ranked(), hi = r[0]?.score, lo = r[r.length - 1]?.score, mt = Math.max(0, ...r.map((p) => p.tricks | 0));
+    const title = (c, t, ps, note, d) => ps.length ? `<section class="ttl ${c}" style="--d:${d}s"><p>${t}</p><div class="tf">${ps.slice(0, 4).map((p) => mask(p.av)).join('')}</div><h2>${ps.map((p) => esc(p.name)).join(' و')}</h2><small>${note}</small></section>` : '';
+    return `${away()}${title('top1', 'المثقف صاحب لقب دكتور الحياة هو...', r.filter((p) => p.score === hi), 'النقاط: ' + (hi | 0), .2)}
+    <div class="two">${title('dumb', 'أغبى واحد هو...', lo < hi ? r.filter((p) => p.score === lo) : [], 'النقاط: ' + (lo | 0), 1.6)}${title('liar', 'وأكبر كذاب هو...', mt ? r.filter((p) => (p.tricks | 0) === mt) : [], 'نقاط من الخداع: ' + mt, 3)}</div>${rank()}
     ${eng ? '<button class="btn push" data-do="again">لعبة جديدة</button>' : '<p class="center push">ننتظر المضيف ليبدأ لعبة جديدة.</p>'}<button class="ghost" data-do="home">خروج</button>`;
   },
 };

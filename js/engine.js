@@ -26,7 +26,7 @@ class Engine {
     let p = this.players[m.id], ch = false;
     if (!p) {
       if (m.bye || this.order.length >= MAX_PLAYERS) return;
-      p = this.players[m.id] = { id: m.id, name: '', av: 0, score: 0, fooled: 0, right: 0, duped: 0 };
+      p = this.players[m.id] = { id: m.id, name: '', av: 0, score: 0, fooled: 0, tricks: 0, right: 0, duped: 0 };
       this.order.push(m.id); ch = true;
     }
     const wasAway = Date.now() - (p.seen || 0) > AWAY;
@@ -70,7 +70,7 @@ class Engine {
   start() {
     if (this.phase !== 'lobby' || !this.set.cats.length) return;
     this.gid = Math.random().toString(36).slice(2, 8);
-    for (const p of Object.values(this.players)) Object.assign(p, { score: 0, fooled: 0, right: 0, duped: 0 });
+    for (const p of Object.values(this.players)) Object.assign(p, { score: 0, fooled: 0, tricks: 0, right: 0, duped: 0 });
     this.round = 0; this.turn = Math.floor(Math.random() * this.order.length);
     this.next();
   }
@@ -117,7 +117,7 @@ class Engine {
       if (o.ok) { gain[id] = (gain[id] || 0) + PT_TRUTH * k; p.right++; }
       else {
         p.duped++;
-        for (const b of o.by) if (this.players[b]) { gain[b] = (gain[b] || 0) + PT_FOOL * k; this.players[b].fooled++; }
+        for (const b of o.by) if (this.players[b]) { gain[b] = (gain[b] || 0) + PT_FOOL * k; this.players[b].fooled++; this.players[b].tricks = (this.players[b].tricks || 0) + PT_FOOL * k; }
       }
     }
     for (const [id, g] of Object.entries(gain)) this.players[id].score += g;
@@ -146,7 +146,7 @@ class Engine {
     const v = {
       code: this.code, host: this.hostId, seq: this.seq, gid: this.gid, phase: P, round: this.round, set: this.set,
       left: this.end ? Math.max(0, this.end - Date.now()) : 0, mult: this.mult(),
-      players: this.order.map((id) => { const p = this.players[id]; return { id, name: p.name, av: p.av, score: p.score, fooled: p.fooled, right: p.right, duped: p.duped, on: here.includes(id) }; }),
+      players: this.order.map((id) => { const p = this.players[id]; return { id, name: p.name, av: p.av, score: p.score, fooled: p.fooled, tricks: p.tricks | 0, right: p.right, duped: p.duped, on: here.includes(id) }; }),
     };
     if (P === 'pick') Object.assign(v, { picker: this.picker, choices: this.choices });
     if (['write', 'vote', 'reveal'].includes(P)) v.q = { t: this.q.q, c: this.q.c, im: this.q.late && P !== 'reveal' ? '' : this.q.img };
