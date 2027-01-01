@@ -56,9 +56,10 @@ background:radial-gradient(120% 60% at 50% 100%,#ff1a1a 0,#c40000 38%,transparen
 #crop{border:0;padding:0;margin:auto;background:none;width:min(94vw,380px);color:var(--ink)}#crop::backdrop{background:#000b}#crop .pf h2{font-size:28px}#cv{width:min(100%,300px);aspect-ratio:1;display:block;margin:10px auto;border-radius:18px;background:#fff;touch-action:none;cursor:grab;box-shadow:0 0 0 3px var(--sun)}#cp{width:84px;height:84px;border-radius:18px;background:var(--bg)}.zm{display:block;text-align:start;font-weight:700}.zm input{--t:linear-gradient(to left,var(--sun) var(--p),#DCCBA5 var(--p))}.ck{display:flex;align-items:center;gap:10px;text-align:start;min-height:48px}.ck input{width:26px;height:26px;accent-color:#1C9A6C}#crop .btn{margin-top:12px}#crop .ghost{width:100%;margin-top:12px}
 .scanb{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;font-size:18px}.scanb svg{width:27px;color:var(--sun)}
 #scan{border:0;padding:0;margin:auto;background:none;width:min(94vw,380px);color:var(--ink)}#scan::backdrop{background:#000c}#scan h2{font-size:28px}.cam{position:relative;aspect-ratio:1;border-radius:20px;overflow:hidden;background:#111;margin:12px 0}.cam video{width:100%;height:100%;object-fit:cover;display:block}.cam i{position:absolute;inset:16%;border:4px solid var(--sun);border-radius:22px;box-shadow:0 0 0 400px #0006}#scan .ghost{width:100%}
+.bq{background:#fff!important}.bqr{background:#fff;padding:10px}.bqr svg{width:100%;height:auto;aspect-ratio:1}.bq .code{text-align:center!important;font-size:64px!important;margin:4px 0 12px}#scan .ghost{margin-top:10px}#scan .row .ghost{width:auto}
 /* الغرفة */
-.code{white-space:nowrap;font-family:Lalezar;font-size:clamp(38px,12.5vw,60px);line-height:1;letter-spacing:.02em;direction:ltr;text-align:right}
-.qr{width:112px;height:112px;background:#fff;border-radius:12px;padding:8px;flex:none}.qr svg{width:100%;height:100%}
+.code{white-space:nowrap;font-family:Lalezar;font-size:clamp(50px,17vw,76px);line-height:1;letter-spacing:.02em;direction:ltr;text-align:right}
+.qr{width:138px;height:138px;background:#fff;border-radius:12px;padding:8px;flex:none}.qr svg{width:100%;height:100%}
 .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;list-style:none;padding:0}
 .plist li{background:var(--deep);border-radius:18px;padding:10px 6px 8px;text-align:center;font-size:14px;font-weight:700;position:relative;line-height:1.35}
 .plist .mask{width:52px;height:55px;margin:auto}.plist li.off{opacity:.45}

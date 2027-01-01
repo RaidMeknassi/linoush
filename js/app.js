@@ -159,7 +159,7 @@ const V = {
     return `<header class="hero"><img class="face" src="logo.webp" width="485" height="560" alt=""><h1>لينوش</h1><p>العب وبيّن روحك: مثقف ولا بغل ولا كذاب</p></header>
     <section class="card"><div class="me"><button class="avb" data-do="av" aria-label="اختر وجهك" aria-expanded="false">${mask(ME.av)}<span>${I.pen}</span></button><label class="grow">اسمك<input class="field" id="name" maxlength="14" autocomplete="nickname" placeholder="مثلًا: رائد" value="${esc(ME.name)}"></label></div><div id="faces" hidden><input type="file" id="pick" accept="image/*" hidden><button class="btn addp" data-do="addpic">+ أضف صورة من هاتفك</button><div class="faces" id="mine">${mineHtml()}</div><div class="faces">${[...Array(FACES)].map((_, i) => 64 + i).concat([0, 9, 18, 27, 36, 45, 54]).map((n) => `<button data-do="face" data-n="${n}" aria-label="وجه ${n}" aria-pressed="${n === ME.av}">${mask(n)}</button>`).join('')}</div></div></section>
     ${h ? `<button class="btn" data-do="join" data-c="${h}">انضم إلى الغرفة ${h}</button><button class="ghost" data-do="nohash">أنشئ غرفة أخرى</button>`
-      : `<button class="btn" data-do="create">أنشئ غرفة جديدة</button><div class="or"><input class="field grow" id="code" inputmode="numeric" maxlength="6" placeholder="رمز الغرفة" aria-label="رمز الغرفة"><button class="btn alt" data-do="joincode">ادخل</button></div><button class="ghost scanb" data-do="scan">${qrIcon}<span>امسح رمز الغرفة</span></button>`}
+      : `<button class="btn" data-do="create">أنشئ غرفة جديدة</button><div class="or"><input class="field grow" id="code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="رمز الغرفة" aria-label="رمز الغرفة"><button class="btn alt" data-do="joincode">ادخل</button></div><button class="ghost scanb" data-do="scan">${qrIcon}<span>امسح رمز الغرفة</span></button>`}
     ${isApp() ? '' : `<button class="dl" data-do="install">${dlIcon}<span>حمّل اللعبة</span></button><p class="card" id="dlhow" hidden></p>`}
     <ol class="how"><li>يظهر سؤال غريب، فيكتب كل لاعب جوابًا كاذبًا يبدو صحيحًا.</li><li>تختلط الأكاذيب بالجواب الصحيح، وعليك أن تكشفه.</li><li>نقطتان (+2) إن كشفت الحقيقة، ونقطة (+1) عن كل صاحب خدعته.</li></ol>`;
   },
@@ -172,7 +172,7 @@ const V = {
     const slide = (k, t, u) => { const l = LIMITS[k], v = S.set[k]; return `<section class="slide"><label for="r_${k}">${t}</label><p class="val"><b id="v_${k}">${v | 0}</b> ${u}</p><input type="range" id="r_${k}" data-k="${k}" min="${l.min}" max="${l.max}" step="${l.step}" value="${v | 0}" style="--p:${pct(k, v)}"><p class="ends"><span>${l.min}</span><span>${l.max}</span></p></section>`; };
     const qr = qrcode(0, 'M'); qr.addData(link()); qr.make();
     return `<div class="row"><button class="ghost" data-do="home">خروج</button><span class="grow"></span>${btnSnd()}</div>
-    <section class="card"><div class="row"><div class="grow"><p class="muted">رمز الغرفة</p><p class="code">${esc(S.code)}</p></div><div class="qr" aria-label="رمز QR للانضمام">${qr.createSvgTag({ scalable: true, margin: 0 })}</div></div>
+    <section class="card"><div class="row"><div class="grow"><p class="muted">رمز الغرفة</p><p class="code">${esc(S.code)}</p></div><button class="qr" data-do="bigqr" aria-label="كبّر رمز QR">${qr.createSvgTag({ scalable: true, margin: 0 })}</button></div><p class="muted" style="margin-top:8px">اضغط على المربع لتكبيره</p>
     <button class="btn" data-do="share" style="margin-top:14px">أرسل الرابط لأصحابك</button></section>${away()}
     <h2>اللاعبون (${S.players.length})</h2><ul class="plist">${S.players.map((p) => `<li class="${p.on ? '' : 'off'}">${mask(p.av)}${esc(p.name)}${p.id === S.host ? '<small>المضيف</small>' : ''}${eng && p.id !== ME.id ? `<button class="x" data-do="kick" data-id="${esc(p.id)}" aria-label="إخراج ${esc(p.name)}">×</button>` : ''}</li>`).join('')}</ul>
     ${eng ? `${slide('rounds', 'عدد الجولات', '')}${slide('write', 'وقت كتابة الكذبة', 'ثانية')}
@@ -237,17 +237,18 @@ function render(force) {
 function confetti() { for (let i = 0; i < 50; i++) { const e = document.createElement('i'); e.className = 'conf'; e.style.cssText = `left:${Math.random() * 98}vw;background:${AVC[i % 8]};animation-duration:${2 + Math.random() * 2.5}s;animation-delay:${Math.random()}s`; document.body.append(e); setTimeout(() => e.remove(), 6000); } }
 
 /* ---------- الأزرار ---------- */
-const hashRoom = () => (latinDigits(location.hash).match(/^#(\d{6})$/) || [])[1] || '';
+const hashRoom = () => (latinDigits(location.hash).match(/^#(\d{4}|\d{6})$/) || [])[1] || '';
 function named() { const n = $('#name').value.trim(); if (!n) { toast('اكتب اسمك أولًا'); $('#name').focus(); return false; } ME.name = n.slice(0, 14); store.set('name' + tab, ME.name); store.set('av' + tab, ME.av); return true; }
 const DO = {
   av() { const g = $('#faces'); g.hidden = !g.hidden; $('.avb').setAttribute('aria-expanded', !g.hidden); },
   face(b) { ME.av = isPic(b.dataset.n) ? b.dataset.n : +b.dataset.n; store.set('av' + tab, ME.av); $('.avb .mask').outerHTML = mask(ME.av); app.querySelectorAll('[data-do=face]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.n === String(ME.av))); },
+  bigqr(b) { bigQR(b.innerHTML, room); },
   scan() { if (named()) openScan((c) => { beep(SFX.go); enter(c, false); }); },
   addpic() { const f = $('#pick'); f.value = ''; f.onchange = () => { if (f.files[0]) openCrop(f.files[0], (h, d) => { if (!mine.some((p) => p.h === h)) mine = [{ h, d }, ...mine].slice(0, 40); store.set('pics' + tab, mine); $('#mine').innerHTML = mineHtml(); DO.face({ dataset: { n: h } }); toast('حُفظت! اقطع وجهًا آخر، أو أغلق'); }); }; f.click(); },
   delpic(b) { const h = b.dataset.n; mine = mine.filter((p) => p.h !== h); store.set('pics' + tab, mine); if (ME.av === h) DO.face({ dataset: { n: '64' } }); $('#mine').innerHTML = mineHtml(); },
-  create() { if (named()) enter(String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000), true); },
+  create() { if (named()) enter(String(crypto.getRandomValues(new Uint32Array(1))[0] % 9000 + 1000), true); },
   join(b) { if (named()) enter(b.dataset.c, false); },
-  joincode() { const c = latinDigits($('#code').value).replace(/\D/g, ''); if (c.length !== 6) return toast('الرمز من 6 أرقام'); if (named()) enter(c, false); },
+  joincode() { const c = latinDigits($('#code').value).replace(/\D/g, ''); if (c.length !== 4) return toast('الرمز من 4 أرقام'); if (named()) enter(c, false); },
   nohash() { ME.name = $('#name').value; history.replaceState(null, '', location.pathname + location.search); render(true); },
   home() { if (eng && S?.players.length > 1 && !confirm('إذا خرجت تنتهي الغرفة للجميع. هل تخرج؟')) return; if (eng) store.set('host', null); leave(); history.replaceState(null, '', location.pathname + location.search); render(true); },
   async install() {
@@ -267,6 +268,8 @@ const DO = {
 };
 app.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) { beep(SFX.tap); DO[b.dataset.do](b); } });
 app.addEventListener('submit', (e) => { e.preventDefault(); const t = $('#ans').value.trim(); if (!norm(t)) return toast('اكتب كذبة أولًا'); my.ans = t; my.n = (my.n || 0) + 1; store.set('my' + tab, { g: S.gid, r: S.round, ans: t }); document.activeElement?.blur(); push(); render(); });
+/* بعد الرقم الرابع يدخل الغرفة مباشرة */
+app.addEventListener('input', (e) => { if (e.target.id === 'code' && latinDigits(e.target.value).replace(/\D/g, '').length === 4 && $('#name').value.trim()) { e.target.blur(); DO.joincode(); } });
 /* شريط السحب: الرقم يتغير أثناء السحب، ويُرسل للجميع عند الإفلات */
 app.addEventListener('input', (e) => { const r = e.target; if (r.type !== 'range') return; dragging = true; $('#v_' + r.dataset.k).textContent = r.value; r.style.setProperty('--p', pct(r.dataset.k, r.value)); });
 app.addEventListener('change', (e) => { const r = e.target; if (r.type !== 'range') return; dragging = false; eng.configure({ [r.dataset.k]: +r.value }); store.set('set', eng.set); });
