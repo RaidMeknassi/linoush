@@ -9,10 +9,11 @@ class Engine {
   constructor(code, hostId, saved) {
     this.onchange = () => {};
     Object.assign(this, saved || {
-      code, hostId, phase: 'lobby', players: {}, order: [], banned: [], used: [], seq: 0, round: 0, turn: 0,
+      code, hostId, phase: 'lobby', players: {}, order: [], banned: [], cnt: {}, said: [], seq: 0, round: 0, turn: 0,
       set: { rounds: LIMITS.rounds.def, write: LIMITS.write.def, cats: Object.keys(CATS) }, end: 0, q: null,
     });
     this.code = code; this.hostId = hostId;
+    this.cnt ||= {}; this.said ||= [];
     this.last = Date.now();
     for (const p of Object.values(this.players)) p.seen = Date.now();
   }
@@ -75,27 +76,31 @@ class Engine {
     if (this.phase !== 'lobby' || !this.set.cats.length) return;
     this.gid = Math.random().toString(36).slice(2, 8);
     for (const p of Object.values(this.players)) Object.assign(p, { score: 0, fooled: 0, tricks: 0, right: 0, duped: 0, cheats: 0, chR: 0 });
-    this.round = 0; this.turn = Math.floor(Math.random() * this.order.length);
+    this.said = []; this.round = 0; this.turn = Math.floor(Math.random() * this.order.length);
     this.next();
   }
+  times(q) { return this.cnt[q.k] || 0; }
+  /* الفئات التي ما زال فيها أسئلة لم تُلعب في هذه الدورة */
+  freshCats() { const qs = QUESTIONS.filter((q) => this.set.cats.includes(q.c)), m = Math.min(...qs.map((q) => this.times(q))); return [...new Set(qs.filter((q) => this.times(q) === m).map((q) => q.c))]; }
+  left() { const qs = QUESTIONS.filter((q) => this.set.cats.includes(q.c)), m = Math.min(...qs.map((q) => this.times(q))); return qs.filter((q) => this.times(q) === m).length; }
+  /* ذاكرة كل لاعب: ما رآه أي واحد منكم يُحسب للجميع */
+  learn(id, seen) { const p = this.players[id]; if (!p || !seen || typeof seen !== 'object') return; for (const k of Object.keys(seen).slice(0, 2000)) { const n = seen[k] | 0; if (Object.hasOwn(QKEY, k) && n > 0 && n < 1000) this.cnt[k] = Math.max(this.cnt[k] || 0, n); } p.sn = 1; this.changed(); }
   next() {
     if (this.round >= this.set.rounds) return this.go('end');
     this.round++;
     const here = this.here();
     this.picker = here[this.turn++ % here.length];
-    this.choices = shuffle(this.set.cats).slice(0, 4);
+    this.choices = shuffle(this.freshCats()).slice(0, 4);
     if (this.choices.length === 1) return this.ask(this.choices[0]);
     this.go('pick');
   }
   ask(cat) {
-    let pool = QUESTIONS.filter((q) => q.c === cat && !this.used.includes(q.id));
-    if (!pool.length) {
-      pool = QUESTIONS.filter((q) => q.c === cat);
-      const ids = pool.map((q) => q.id);
-      this.used = this.used.filter((i) => !ids.includes(i));
-    }
+    /* لا يعود سؤال قبل أن تنتهي كل الأسئلة: نختار دائمًا من الأقل ظهورًا */
+    let pool = QUESTIONS.filter((q) => q.c === cat), m = Math.min(...pool.map((q) => this.times(q)));
+    pool = pool.filter((q) => this.times(q) === m);
+    const other = pool.filter((q) => !this.said.includes(norm(q.a))); if (other.length) pool = other; /* ولا جواب يتكرر في اللعبة نفسها */
     this.q = pool[Math.floor(Math.random() * pool.length)];
-    this.used.push(this.q.id);
+    this.cnt[this.q.k] = m + 1; this.said.push(norm(this.q.a));
     this.ans = {}; this.rej = {}; this.votes = {}; this.opts = [];
     this.go('write', this.set.write);
   }
@@ -151,10 +156,10 @@ class Engine {
     const v = {
       code: this.code, host: this.hostId, seq: this.seq, gid: this.gid, phase: P, round: this.round, set: this.set,
       left: this.end ? Math.max(0, this.end - Date.now()) : 0, mult: this.mult(),
-      players: this.order.map((id) => { const p = this.players[id]; return { id, name: p.name, av: p.av, score: p.score, fooled: p.fooled, tricks: p.tricks | 0, right: p.right, duped: p.duped, out: !!p.out, ch: !!this.round && p.chR === this.round, cheats: p.cheats | 0, on: here.includes(id) }; }),
+      players: this.order.map((id) => { const p = this.players[id]; return { id, name: p.name, av: p.av, sn: p.sn | 0, score: p.score, fooled: p.fooled, tricks: p.tricks | 0, right: p.right, duped: p.duped, out: !!p.out, ch: !!this.round && p.chR === this.round, cheats: p.cheats | 0, on: here.includes(id) }; }),
     };
     if (P === 'pick') Object.assign(v, { picker: this.picker, choices: this.choices });
-    if (['write', 'vote', 'reveal'].includes(P)) v.q = { t: this.q.q, c: this.q.c, im: this.q.late && P !== 'reveal' ? '' : this.q.img };
+    if (['write', 'vote', 'reveal'].includes(P)) v.q = { k: this.q.k, n: this.cnt[this.q.k] | 0, t: this.q.q, c: this.q.c, im: this.q.late && P !== 'reveal' ? '' : this.q.img };
     if (P === 'write') Object.assign(v, { done: Object.keys(this.ans), rej: this.rej });
     if (P === 'vote') Object.assign(v, { done: Object.keys(this.votes), opts: this.opts.map((o) => o.t) });
     if (P === 'reveal') Object.assign(v, { opts: this.opts, gain: this.gain });

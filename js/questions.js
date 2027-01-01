@@ -411,3 +411,7 @@ for (const [head, body] of Object.entries(BANK)) {
 }
 
 const IMGS = new Set(QUESTIONS.map((q) => q.img).filter(Boolean));
+
+/* بصمة ثابتة لكل سؤال، لا تتغير عند إضافة أسئلة أخرى */
+const QKEY = {};
+for (const q of QUESTIONS) { const t = q.q + '|' + q.img; let a = 2166136261, b = 5381; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = (Math.imul(b, 33) ^ c) | 0; } q.k = ((a >>> 0).toString(36) + (b >>> 0).toString(36)).slice(0, 9); QKEY[q.k] = q; }

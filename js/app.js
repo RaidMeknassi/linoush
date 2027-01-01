@@ -27,6 +27,10 @@ const link = () => location.origin + location.pathname + '#' + room;
 const packet = (x) => ({ id: ME.id, name: ME.name, av: ME.av, g: S?.gid, r: S?.round, ...my, out: document.hidden ? 1 : 0, ...x });
 function push(x) { if (eng) eng.input(packet(x)); else net?.send('h', packet(x)); }
 
+/* الأسئلة التي ظهرت على هذا الهاتف، سواء كان مضيفًا أو ضيفًا */
+const seenQ = store.get('seen', null) || Object.fromEntries(store.get('used2', []).map((i) => [QUESTIONS[i]?.k, 1]).filter((e) => e[0]));
+const remember = (q) => { if (q && Object.hasOwn(QKEY, q.k) && !((seenQ[q.k] || 0) >= q.n)) { seenQ[q.k] = q.n | 0; store.set('seen', seenQ); } };
+let toldAt = 0;
 /* تبادل الصور: كل هاتف يطلب الصورة التي تنقصه، ومن يملكها يرسلها */
 const out = () => (eng ? 'p' : 'h'), asked = {};
 askPic = (h) => { if (!net || Date.now() - (asked[h] || 0) < 2500) return; asked[h] = Date.now(); net.send(out(), { want: h }); };
@@ -43,14 +47,15 @@ async function enter(code, asHost, saved) {
   let dirty = false;
   if (asHost) {
     eng = new Engine(code, ME.id, saved);
-    if (!saved) { eng.used = store.get('used2', []); Object.assign(eng.set, store.get('set', {})); if (!store.get('sl')) { eng.set.rounds = LIMITS.rounds.def; store.set('sl', 1); } for (const k in LIMITS) { const l = LIMITS[k]; if (!(eng.set[k] >= l.min && eng.set[k] <= l.max)) eng.set[k] = l.def; } { const n = Object.keys(CATS).length; if (store.get('ncats') !== n) { eng.set.cats = Object.keys(CATS); store.set('ncats', n); } } /* فئات جديدة: نفعّلها كلها */ eng.set.cats = eng.set.cats.filter((c) => CATS[c]); }
-    eng.onchange = () => { if (!dirty) { dirty = true; queueMicrotask(() => { dirty = false; const v = eng.view(); got(v); net.send('p', v); store.set('host', { at: Date.now(), d: eng.save() }); store.set('used2', eng.used); }); } };
+    for (const k in seenQ) eng.cnt[k] = Math.max(eng.cnt[k] || 0, seenQ[k]);
+    if (!saved) { Object.assign(eng.set, store.get('set', {})); if (!store.get('sl')) { eng.set.rounds = LIMITS.rounds.def; store.set('sl', 1); } for (const k in LIMITS) { const l = LIMITS[k]; if (!(eng.set[k] >= l.min && eng.set[k] <= l.max)) eng.set[k] = l.def; } { const n = Object.keys(CATS).length; if (store.get('ncats') !== n) { eng.set.cats = Object.keys(CATS); store.set('ncats', n); } } /* فئات جديدة: نفعّلها كلها */ eng.set.cats = eng.set.cats.filter((c) => CATS[c]); }
+    eng.onchange = () => { if (!dirty) { dirty = true; queueMicrotask(() => { dirty = false; const v = eng.view(); got(v); net.send('p', v); store.set('host', { at: Date.now(), d: eng.save() }); }); } };
     push();
     eng.changed();
     timers.push(setInterval(() => eng.tick(), 300), setInterval(() => { push(); net.send('p', eng.view()); }, 3000));
   } else { render(); timers.push(setInterval(push, 3000)); }
   net.onstatus = (up) => { if (up) { asHost ? net.send('p', eng.view()) : push(); } };
-  await net.open(code, asHost ? 'h' : 'p', (m) => { if (picMsg(m)) return; if (asHost) { if (m.id !== ME.id) eng.input(m); } else got(m); });
+  await net.open(code, asHost ? 'h' : 'p', (m) => { if (picMsg(m)) return; if (asHost) { if (m.seen) return eng.learn(String(m.id), m.seen); if (m.id !== ME.id) eng.input(m); } else got(m); });
   timers.push(setInterval(clock, 250));
   try { wake = await navigator.wakeLock?.request('screen'); } catch {}
 }
@@ -73,6 +78,8 @@ function got(v) {
   const end = Date.now() + v.left;
   if (!S || S.phase !== v.phase || S.round !== v.round || Math.abs(end - deadline) > 1200) { if (!S || S.phase !== v.phase || S.round !== v.round) total = Math.max(v.left, 1); deadline = end; }
   S = v; S.end = !!v.left;
+  remember(v.q);
+  if (!eng && P(ME.id) && !P(ME.id).sn && Date.now() - toldAt > 4000) { toldAt = Date.now(); net.send('h', { id: ME.id, seen: seenQ }); }
   if (v.phase === 'write' && my.n && v.rej?.[ME.id] === my.n) delete my.ans; /* كتب الحقيقة: ليست كذبته */
   const bk = store.get('my' + tab); if (!my.ans && bk && bk.g === v.gid && bk.r === v.round && v.phase !== 'write') my.ans = bk.ans;
   render();
@@ -170,7 +177,7 @@ const V = {
     <h2>اللاعبون (${S.players.length})</h2><ul class="plist">${S.players.map((p) => `<li class="${p.on ? '' : 'off'}">${mask(p.av)}${esc(p.name)}${p.id === S.host ? '<small>المضيف</small>' : ''}${eng && p.id !== ME.id ? `<button class="x" data-do="kick" data-id="${esc(p.id)}" aria-label="إخراج ${esc(p.name)}">×</button>` : ''}</li>`).join('')}</ul>
     ${eng ? `${slide('rounds', 'عدد الجولات', '')}${slide('write', 'وقت كتابة الكذبة', 'ثانية')}
     <section class="set"><div class="row"><h3 class="grow" style="font-size:21px">الفئات (${S.set.cats.length})</h3><button class="ghost" data-do="all">${S.set.cats.length === Object.keys(CATS).length ? 'إلغاء الكل' : 'اختر الكل'}</button></div><div class="chips">${Object.values(CATS).map((c) => `<button class="chip" data-do="cat" data-id="${c.id}" aria-pressed="${S.set.cats.includes(c.id)}">${c.name}</button>`).join('')}</div></section>
-    <button class="btn push" data-do="start" ${S.set.cats.length ? '' : 'disabled'}>${S.players.length < 2 ? 'جرّب وحدك' : 'ابدأ اللعبة'}</button><p class="muted center">أبقِ اللعبة مفتوحة في هاتفك، فهو الذي يدير الغرفة.</p>`
+    <p class="center" id="qleft">أسئلة لم تلعبوها بعد: ${S.set.cats.length ? eng.left() : 0}</p><button class="btn push" data-do="start" ${S.set.cats.length ? '' : 'disabled'}>${S.players.length < 2 ? 'جرّب وحدك' : 'ابدأ اللعبة'}</button><p class="muted center">أبقِ اللعبة مفتوحة في هاتفك، فهو الذي يدير الغرفة.</p>`
       : `<p class="center push">عدد الجولات: ${S.set.rounds}، وعدد الفئات: ${S.set.cats.length}. ننتظر المضيف ليبدأ.</p>`}`;
   },
   pick() {
