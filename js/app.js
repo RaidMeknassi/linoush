@@ -20,7 +20,7 @@ let toastT; function toast(t) { const e = $('#toast'); e.textContent = t; e.clas
 
 /* ---------- الاتصال ---------- */
 const link = () => location.origin + location.pathname + '#' + room;
-const packet = (x) => ({ id: ME.id, name: ME.name, av: ME.av, g: S?.gid, r: S?.round, ...my, ...x });
+const packet = (x) => ({ id: ME.id, name: ME.name, av: ME.av, g: S?.gid, r: S?.round, ...my, out: document.hidden ? 1 : 0, ...x });
 function push(x) { if (eng) eng.input(packet(x)); else net?.send('h', packet(x)); }
 
 async function enter(code, asHost, saved) {
@@ -42,16 +42,20 @@ async function enter(code, asHost, saved) {
   try { wake = await navigator.wakeLock?.request('screen'); } catch {}
 }
 let wake;
+/* هل الخروج الآن غش؟ أثناء الكتابة، أو أثناء التصويت قبل أن يصوّت */
+const risky = () => S && (S.phase === 'write' || (S.phase === 'vote' && my.vote === undefined && !S.done?.includes(ME.id)));
+document.addEventListener('visibilitychange', () => { if (document.hidden && room && S) { if (risky()) my.cheat = 1; push(); } });
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && room) { push(); try { wake = await navigator.wakeLock?.request('screen'); } catch {} } });
 function leave() {
   if (net) { const n = net; if (!eng) n.send('h', packet({ bye: 1 })); setTimeout(() => n.close(), 400); }
-  timers.forEach(clearInterval); timers = []; net = eng = null; S = null; room = ''; wake?.release?.();
+  timers.forEach(clearInterval); timers = []; $('#edge').classList.remove('on'); net = eng = null; S = null; room = ''; wake?.release?.();
 }
 
 function got(v) {
   if (!v || !Array.isArray(v.players) || v.code !== room) return;
   if (S && v.seq < S.seq && Date.now() - lastSeen < 8000) return;
   lastSeen = Date.now();
+  if (S && S.gid === v.gid && S.round === v.round) for (const p of v.players) { const o = P(p.id); if (p.ch && o && !o.ch) alarm(p); }
   if (!S || S.round !== v.round || S.gid !== v.gid) my = {};
   const end = Date.now() + v.left;
   if (!S || S.phase !== v.phase || S.round !== v.round || Math.abs(end - deadline) > 1200) { if (!S || S.phase !== v.phase || S.round !== v.round) total = Math.max(v.left, 1); deadline = end; }
@@ -60,12 +64,15 @@ function got(v) {
   const bk = store.get('my' + tab); if (!my.ans && bk && bk.g === v.gid && bk.r === v.round && v.phase !== 'write') my.ans = bk.ans;
   render();
 }
+/* آخر 5 ثوانٍ: صوت وحواف حمراء تومض */
+const last5 = (s) => s <= 5 && s > 0 && ['write', 'vote'].includes(S?.phase);
 function clock() {
   const b = $('.bar');
+  $('#edge').classList.toggle('on', !!(b && S?.end && last5(Math.ceil((deadline - Date.now()) / 1000))));
   if (b && S?.end) {
     const ms = Math.max(0, deadline - Date.now()), s = Math.ceil(ms / 1000);
     b.firstChild.style.transform = `scaleX(${Math.min(1, ms / total)})`; b.classList.toggle('hot', s <= 10 && ['write', 'vote'].includes(S.phase));
-    const e = $('.sec'); if (e && e.textContent !== String(s)) { e.textContent = s; if (s <= 5 && s > 0 && !my.done && ['write', 'vote'].includes(S.phase)) beep(SFX.tap); }
+    const e = $('.sec'); if (e && e.textContent !== String(s)) { e.textContent = s; if (last5(s)) beep(s === 1 ? [[1047, 0, .3, 'square']] : [[784, 0, .12, 'square']]); }
   }
   if (!eng) {
     const quiet = Date.now() - (lastSeen || joinedAt), a = $('#away');
@@ -82,7 +89,7 @@ const I = {
   re: '<svg class="re" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>',
 };
 const btnSnd = () => `<button class="icon" data-do="mute" aria-label="${muted ? 'تشغيل الصوت' : 'كتم الصوت'}">${I.snd()}</button>`;
-const top_ = () => `<div class="top"><span>${S.round}/${S.set.rounds}</span><div class="bar"><i></i></div><span class="sec"></span>${btnSnd()}</div>`;
+const top_ = () => `<div class="top"><span>${S.round}/${S.set.rounds}</span><div class="bar"><i></i></div><span class="sec"></span>${btnSnd()}</div>${strip()}`;
 const away = () => eng ? '' : '<p class="away" id="away" hidden>ننتظر هاتف المضيف... اطلب منه أن يفتح اللعبة.</p>';
 const qcard = (sm) => { const c = CATS[S.q.c] || { name: '', color: '#333' }; return `${S.mult > 1 ? '<p class="dbl">الجولة الأخيرة: النقاط مضاعفة!</p>' : ''}<section class="card qcard ${sm ? 'small' : ''}"><span class="tag" style="background:${c.color}">${c.name}</span><h2>${esc(S.q.t)}</h2>${photo(S.phase === 'reveal')}</section>`; };
 /* صور حقيقية: الأعلام محفوظة هنا، والباقي من ويكيميديا كومنز */
@@ -95,10 +102,25 @@ app.addEventListener('error', (e) => {
   else f.innerHTML = '<p class="muted">تعذّر تحميل الصورة</p>';
 }, true);
 const hostBtn = (t) => eng ? `<button class="ghost push" data-do="skip">${t}</button>` : '';
-const strip = () => `<div class="strip" id="strip">${S.players.filter((p) => p.on).map((p) => `<span class="${S.done?.includes(p.id) ? 'on' : ''}" title="${esc(p.name)}">${mask(p.av)}</span>`).join('')}</div>`;
+/* شريط اللاعبين: رمادي = لم يجب بعد، ملوّن = أجاب. اضغط على لاعب لترى ملفه */
+const strip = () => `<div class="strip" id="strip">${S.players.map((p) => { const w = ['write', 'vote'].includes(S.phase), d = S.done?.includes(p.id), st = p.ch ? 'غشاش' : !p.on ? 'غير متصل' : p.out ? 'خرج' : w ? (d ? 'أجاب' : 'يفكر') : ''; return `<button data-do="who" data-id="${esc(p.id)}" class="${w && !d ? 'wait' : ''} ${p.ch ? 'cheat' : ''} ${p.on ? '' : 'off'}" aria-label="ملف ${esc(p.name)}${st ? '، ' + st : ''}">${mask(p.av)}<b>${esc(p.name)}</b>${p.ch ? '<em>غشاش</em>' : w && d ? '<i>✓</i>' : ''}</button>`; }).join('')}</div>`;
+let alarmT;
+function alarm(p) {
+  const e = $('#alarm'); e.innerHTML = `${mask(p.av)}<span><b>غشاش!</b> ${p.id === ME.id ? 'خرجت من اللعبة أثناء السؤال' : esc(p.name) + ' خرج من اللعبة'}</span>`;
+  e.classList.add('on'); beep([[880, 0, .15, 'square'], [587, .17, .15, 'square'], [880, .34, .15, 'square'], [587, .51, .2, 'square']]); navigator.vibrate?.([120, 60, 120]);
+  clearTimeout(alarmT); alarmT = setTimeout(() => e.classList.remove('on'), 4000);
+}
+function profile(id) {
+  const p = P(id), d = $('#prof'); if (!p) return;
+  const r = 1 + ranked().findIndex((x) => x.score === p.score), row = (t, v, c = '') => `<div class="${c}"><dt>${t}</dt><dd>${v}</dd></div>`;
+  d.innerHTML = `<div class="pf"><div class="pfm">${mask(p.av)}</div><h2>${esc(p.name)}</h2><p class="muted">${p.id === S.host ? 'المضيف، ' : ''}${!p.on ? 'غير متصل' : p.out ? 'خارج اللعبة الآن' : 'في اللعبة'}</p>
+  <dl>${row('الترتيب', r)}${row('النقاط', p.score | 0)}${row('كشف الحقيقة', p.right | 0)}${row('خدع غيره', p.fooled | 0)}${row('انخدع', p.duped | 0)}${row('مرات الغش', p.cheats | 0, p.cheats ? 'red' : '')}</dl><button class="btn" autofocus>إغلاق</button></div>`;
+  if (!d.open) d.showModal();
+}
+$('#prof').addEventListener('click', (e) => { if (e.target.id === 'prof' || e.target.closest('button')) $('#prof').close(); });
 const faces = (ids) => `<div class="who">${ids.map(P).filter(Boolean).map((p) => `<span>${esc(p.name)}${mask(p.av)}</span>`).join('')}</div>`;
 const ranked = () => [...S.players].sort((a, b) => b.score - a.score);
-const rank = () => { const r = ranked(); return `<ol class="rank">${r.map((p) => `<li class="${p.id === ME.id ? 'self' : ''}"><span class="n">${1 + r.findIndex((x) => x.score === p.score)}</span>${mask(p.av)}<span>${esc(p.name)}</span><span class="s">${p.score | 0}</span>${S.gain?.[p.id] ? `<span class="g">+${S.gain[p.id] | 0}</span>` : ''}</li>`).join('')}</ol>`; };
+const rank = () => { const r = ranked(); return `<ol class="rank">${r.map((p) => `<li class="${p.id === ME.id ? 'self' : ''}"><span class="n">${1 + r.findIndex((x) => x.score === p.score)}</span>${mask(p.av)}<span>${esc(p.name)}${p.cheats ? `<small class="cht">غشاش ×${p.cheats | 0}</small>` : ''}</span><span class="s">${p.score | 0}</span>${S.gain?.[p.id] ? `<span class="g">+${S.gain[p.id] | 0}</span>` : ''}</li>`).join('')}</ol>`; };
 
 /* ---------- تثبيت اللعبة على الهاتف ---------- */
 let inst = null;
@@ -142,11 +164,11 @@ const V = {
   write() {
     const done = S.done.includes(ME.id), rej = S.rej?.[ME.id] !== undefined && S.rej[ME.id] === my.n;
     return `${top_()}${away()}${qcard()}${done || (my.ans && !rej) ? `<section class="card center"><p class="muted">كذبتك</p><p class="disp" style="font-size:28px">${esc(my.ans || '')}</p></section><p class="center">ننتظر بقية الكذّابين...</p>`
-      : `<form class="opts" id="lie">${rej ? '<p class="err">هذا هو الجواب الصحيح! لا تفضحه، واكتب كذبة بدلًا منه.</p>' : ''}<input class="field" id="ans" maxlength="40" autocomplete="off" enterkeyhint="send" placeholder="اكتب جوابًا كاذبًا مقنعًا" aria-label="كذبتك" value="${rej ? '' : esc(my.draft || '')}"><button class="btn">أرسل الكذبة</button></form>`}${strip()}${hostBtn('تخطَّ الانتظار')}`;
+      : `<form class="opts" id="lie">${rej ? '<p class="err">هذا هو الجواب الصحيح! لا تفضحه، واكتب كذبة بدلًا منه.</p>' : ''}<input class="field" id="ans" maxlength="40" autocomplete="off" enterkeyhint="send" placeholder="اكتب جوابًا كاذبًا مقنعًا" aria-label="كذبتك" value="${rej ? '' : esc(my.draft || '')}"><button class="btn">أرسل الكذبة</button></form>`}${hostBtn('تخطَّ الانتظار')}`;
   },
   vote() {
     const v = my.vote;
-    return `${top_()}${away()}${qcard(1)}<h2 class="center">أين الحقيقة؟</h2><div class="opts">${S.opts.map((t, i) => { const mine = my.ans && same(t, my.ans); return `<button class="opt ${mine ? 'mine' : ''} ${v === i ? 'sel' : ''}" data-do="vote" data-i="${i}" ${mine || v !== undefined || S.done.includes(ME.id) ? 'disabled style="opacity:' + (v === i ? 1 : .55) + '"' : ''}>${esc(t)}${mine ? '<small>كذبتك أنت</small>' : ''}</button>`; }).join('')}</div>${strip()}${hostBtn('تخطَّ الانتظار')}`;
+    return `${top_()}${away()}${qcard(1)}<h2 class="center">أين الحقيقة؟</h2><div class="opts">${S.opts.map((t, i) => { const mine = my.ans && same(t, my.ans); return `<button class="opt ${mine ? 'mine' : ''} ${v === i ? 'sel' : ''}" data-do="vote" data-i="${i}" ${mine || v !== undefined || S.done.includes(ME.id) ? 'disabled style="opacity:' + (v === i ? 1 : .55) + '"' : ''}>${esc(t)}${mine ? '<small>كذبتك أنت</small>' : ''}</button>`; }).join('')}</div>${hostBtn('تخطَّ الانتظار')}`;
   },
   reveal() {
     const lies = S.opts.filter((o) => !o.ok && o.v.length), t = S.opts.find((o) => o.ok), step = 2.4, d = .6 + lies.length * step, g = S.gain[ME.id];
@@ -170,7 +192,7 @@ function render(force) {
   const rest = !S ? [Date.now() - joinedAt > 12000] : scr === 'lobby' ? [S.players, S.set] : scr === 'write' ? [S.done.includes(ME.id), S.rej?.[ME.id], my.ans, my.n] : scr === 'vote' ? [my.vote, S.done.includes(ME.id)] : scr === 'score' || scr === 'end' ? [S.gid] : [S.picker];
   const k = JSON.stringify([scr, S?.round, S?.gid, muted, rest]);
   if (S && !P(ME.id) && lastSeen - joinedAt > 20000) { leave(); toast('خرجت من الغرفة'); history.replaceState(null, '', location.pathname + location.search); return render(); }
-  if (k === key && !force) { const s = $('#strip'); if (s && S) s.outerHTML = strip(); return; }
+  if (k === key && !force) { const s = $('#strip'); if (s && S) { const n = document.createElement('div'); n.innerHTML = strip(); if (n.innerHTML !== s.outerHTML) s.replaceWith(n.firstChild); } return; }
   if (dragging && scr === 'lobby') return;
   dragging = false; key = k;
   const fresh = lastPhase !== scr + S?.round; lastPhase = scr + S?.round;
@@ -213,6 +235,7 @@ const DO = {
   all() { const a = Object.keys(CATS); eng.configure({ cats: eng.set.cats.length === a.length ? [] : a }); store.set('set', eng.set); },
   kick(b) { eng.kick(b.dataset.id); }, start() { eng.start(); }, skip() { eng.skip(); }, again() { eng.again(); },
   pick(b) { my.pick = b.dataset.id; push(); },
+  who(b) { profile(b.dataset.id); },
   vote(b) { if (my.vote !== undefined) return; my.vote = +b.dataset.i; push(); render(); },
 };
 app.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) { beep(SFX.tap); DO[b.dataset.do](b); } });

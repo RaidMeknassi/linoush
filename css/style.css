@@ -79,7 +79,18 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .cats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .cat{border-radius:22px;min-height:118px;padding:14px;color:#fff;font-family:Lalezar;font-size:25px;line-height:1.2;display:flex;align-items:flex-end;text-align:start}
 .err{background:#FFD9CE;color:#7A1D0C;border-radius:14px;padding:10px 14px;font-weight:700;font-size:16px}
-.strip{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.strip span{opacity:.35;transition:.3s}.strip span.on{opacity:1;transform:translateY(-4px)}.strip .mask{width:38px;height:40px}
+.strip{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px}
+.strip button{background:none;position:relative;width:58px;padding:2px 0;text-align:center;border-radius:12px}.strip .mask{width:46px;height:48px;margin:auto;transition:filter .3s,opacity .3s,transform .3s}
+.strip b{display:block;font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strip .wait .mask{filter:grayscale(1) brightness(.85);opacity:.55}.strip .off{opacity:.4}
+.strip i{position:absolute;top:0;inset-inline-end:3px;width:20px;height:20px;border-radius:50%;background:var(--ok);color:#fff;font:700 13px/20px Readex,sans-serif}
+.strip em{position:absolute;top:30px;inset-inline:0;margin:auto;width:max-content;background:#D9122B;color:#fff;font:700 13px/1.5 Readex,sans-serif;padding:0 7px;border-radius:7px;transform:rotate(-8deg);box-shadow:0 0 0 2px #fff}
+.cheat .mask{filter:none!important;opacity:1!important}.cheat b{color:#FFD3D3}
+.cht{display:inline-block;margin-inline-start:8px;background:#D9122B;color:#fff;border-radius:7px;padding:0 7px;font-size:13px}
+#alarm{position:fixed;top:calc(12px + env(safe-area-inset-top));inset-inline:14px;max-width:500px;margin:auto;background:#D9122B;color:#fff;border-radius:18px;padding:10px 16px;display:flex;align-items:center;gap:12px;font-size:17px;z-index:20;box-shadow:0 0 0 3px #fff;transform:translateY(-160%);visibility:hidden;transition:transform .3s,visibility .3s}#alarm.on{transform:none;visibility:visible}#alarm .mask{width:48px;height:50px;flex:none}#alarm b{font-family:Lalezar;font-weight:400;font-size:25px}
+#edge{position:fixed;inset:0;pointer-events:none;z-index:15;opacity:0;box-shadow:inset 0 0 0 9px #FF1230,inset 0 0 70px 18px #FF1230}#edge.on{animation:edge 1s ease-in-out infinite}@keyframes edge{0%,100%{opacity:.1}45%{opacity:1}}
+#prof{border:0;padding:0;margin:auto;background:none;width:min(92vw,360px);color:var(--ink)}#prof::backdrop{background:#000a}.pf{background:var(--cream);border-radius:26px;padding:20px;text-align:center}.pfm .mask{width:120px;height:124px;margin:auto}.pf h2{font-size:34px}.pf .muted{color:var(--soft)}
+.pf dl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:14px 0 18px}.pf dl div{background:#F1DFB8;border-radius:14px;padding:8px 4px}.pf dt{font-size:13px;color:var(--soft)}.pf dd{margin:0;font-family:Lalezar;font-size:28px;line-height:1.2}.pf .red{background:#D9122B;color:#fff}.pf .red dt{color:#fff}
 .ph{margin-top:14px}.ph img{display:block;width:100%;height:min(34vh,270px);object-fit:contain;background:#EADBB8;border-radius:16px}.ph.fl img{width:auto;max-width:100%;height:min(24vh,180px);margin:auto;border-radius:8px;background:none;box-shadow:0 0 0 1px #0003}.small .ph img{height:min(24vh,190px)}.small .ph.fl img{height:min(16vh,120px)}
 .ph figcaption{font-size:13px;margin-top:6px}.ph a{color:var(--soft)}
 /* الكشف */
@@ -104,4 +115,4 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .away{background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;text-align:center;font-size:15px}
 .conf{position:fixed;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall linear both;pointer-events:none}@keyframes fall{to{transform:translateY(110vh) rotate(700deg)}}
 @media(max-height:620px){.hero .face{width:120px}.hero h1{font-size:60px}}
-@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}.conf{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}.conf{display:none}#edge.on{animation:none!important;opacity:.8}}
