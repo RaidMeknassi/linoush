@@ -100,7 +100,7 @@ window.addEventListener('appinstalled', () => { inst = null; toast('ثُبّتت
 const V = {
   home() {
     const h = hashRoom();
-    return `<header class="hero">${FOX}<h1>لينوش</h1><p>اكتب كذبة مقنعة، واخدع أصحابك.</p></header>
+    return `<header class="hero"><img class="face" src="logo.webp" width="485" height="560" alt=""><h1>لينوش</h1><p>اكتب كذبة مقنعة، واخدع أصحابك.</p></header>
     <section class="card"><div class="me"><button class="avb" data-do="av" aria-label="غيّر القناع">${mask(ME.av)}<span>${I.re}</span></button><label class="grow">اسمك<input class="field" id="name" maxlength="14" autocomplete="nickname" placeholder="مثلًا: رائد" value="${esc(ME.name)}"></label></div></section>
     ${h ? `<button class="btn" data-do="join" data-c="${h}">انضم إلى الغرفة ${h}</button><button class="ghost" data-do="nohash">أنشئ غرفة أخرى</button>`
       : `<button class="btn" data-do="create">أنشئ غرفة جديدة</button><div class="or"><input class="field grow" id="code" inputmode="numeric" maxlength="6" placeholder="رمز الغرفة" aria-label="رمز الغرفة"><button class="btn alt" data-do="joincode">ادخل</button></div>`}
@@ -109,7 +109,7 @@ const V = {
   },
   wait() {
     const q = Date.now() - joinedAt > 12000;
-    return `<div class="hero" style="margin:auto 0">${FOX}<h2 style="font-size:34px">${q ? 'لم نجد الغرفة' : 'ندخل الغرفة...'}</h2>
+    return `<div class="hero" style="margin:auto 0"><img class="face" src="logo.webp" width="485" height="560" alt=""><h2 style="font-size:34px">${q ? 'لم نجد الغرفة' : 'ندخل الغرفة...'}</h2>
     ${q ? `<p id="nohost">تأكد من الرمز ${esc(room)}، وأن المضيف يفتح اللعبة في هاتفه. سنستمر في المحاولة.</p>` : ''}</div><button class="ghost" data-do="home">رجوع</button>`;
   },
   lobby() {
