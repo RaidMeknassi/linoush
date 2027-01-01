@@ -30,8 +30,8 @@ async function enter(code, asHost, saved) {
   let dirty = false;
   if (asHost) {
     eng = new Engine(code, ME.id, saved);
-    if (!saved) { eng.used = store.get('used', []); Object.assign(eng.set, store.get('set', {})); if (!store.get('sl')) { eng.set.rounds = LIMITS.rounds.def; store.set('sl', 1); } for (const k in LIMITS) { const l = LIMITS[k]; if (!(eng.set[k] >= l.min && eng.set[k] <= l.max)) eng.set[k] = l.def; } eng.set.cats = eng.set.cats.filter((c) => CATS[c]); }
-    eng.onchange = () => { if (!dirty) { dirty = true; queueMicrotask(() => { dirty = false; const v = eng.view(); got(v); net.send('p', v); store.set('host', { at: Date.now(), d: eng.save() }); store.set('used', eng.used); }); } };
+    if (!saved) { eng.used = store.get('used2', []); Object.assign(eng.set, store.get('set', {})); if (!store.get('sl')) { eng.set.rounds = LIMITS.rounds.def; store.set('sl', 1); } for (const k in LIMITS) { const l = LIMITS[k]; if (!(eng.set[k] >= l.min && eng.set[k] <= l.max)) eng.set[k] = l.def; } eng.set.cats = eng.set.cats.filter((c) => CATS[c]); }
+    eng.onchange = () => { if (!dirty) { dirty = true; queueMicrotask(() => { dirty = false; const v = eng.view(); got(v); net.send('p', v); store.set('host', { at: Date.now(), d: eng.save() }); store.set('used2', eng.used); }); } };
     push();
     eng.changed();
     timers.push(setInterval(() => eng.tick(), 300), setInterval(() => { push(); net.send('p', eng.view()); }, 3000));
@@ -83,7 +83,11 @@ const I = {
 const btnSnd = () => `<button class="icon" data-do="mute" aria-label="${muted ? 'تشغيل الصوت' : 'كتم الصوت'}">${I.snd()}</button>`;
 const top_ = () => `<div class="top"><span>${S.round}/${S.set.rounds}</span><div class="bar"><i></i></div><span class="sec"></span>${btnSnd()}</div>`;
 const away = () => eng ? '' : '<p class="away" id="away" hidden>ننتظر هاتف المضيف... اطلب منه أن يفتح اللعبة.</p>';
-const qcard = (sm) => { const c = CATS[S.q.c] || { name: '', color: '#333' }; return `${S.mult > 1 ? '<p class="dbl">الجولة الأخيرة: النقاط مضاعفة!</p>' : ''}<section class="card qcard ${sm ? 'small' : ''}"><span class="tag" style="background:${c.color}">${c.name}</span><h2>${esc(S.q.t)}</h2></section>`; };
+const qcard = (sm) => { const c = CATS[S.q.c] || { name: '', color: '#333' }; return `${S.mult > 1 ? '<p class="dbl">الجولة الأخيرة: النقاط مضاعفة!</p>' : ''}<section class="card qcard ${sm ? 'small' : ''}"><span class="tag" style="background:${c.color}">${c.name}</span><h2>${esc(S.q.t)}</h2>${photo(S.phase === 'reveal')}</section>`; };
+/* صور حقيقية: الأعلام محفوظة هنا، والباقي من ويكيميديا كومنز */
+const imgUrl = (k) => k.startsWith('flag:') ? 'flags/' + k.slice(5) + '.svg' : 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(k) + '?width=500';
+const photo = (rv) => { const k = S.q.im; if (!k || !IMGS.has(k)) return ''; const f = k.startsWith('flag:'); return `<figure class="ph ${f ? 'fl' : ''}"><img src="${esc(imgUrl(k))}" alt="صورة السؤال" referrerpolicy="no-referrer">${rv && !f ? `<figcaption><a href="https://commons.wikimedia.org/wiki/File:${esc(encodeURIComponent(k))}" target="_blank" rel="noopener">مصدر الصورة وصاحبها: ويكيميديا كومنز</a></figcaption>` : ''}</figure>`; };
+app.addEventListener('error', (e) => { const f = e.target.closest?.('.ph'); if (f) f.innerHTML = '<p class="muted">تعذّر تحميل الصورة</p>'; }, true);
 const hostBtn = (t) => eng ? `<button class="ghost push" data-do="skip">${t}</button>` : '';
 const strip = () => `<div class="strip" id="strip">${S.players.filter((p) => p.on).map((p) => `<span class="${S.done?.includes(p.id) ? 'on' : ''}" title="${esc(p.name)}">${mask(p.av)}</span>`).join('')}</div>`;
 const faces = (ids) => `<div class="who">${ids.map(P).filter(Boolean).map((p) => `<span>${esc(p.name)}${mask(p.av)}</span>`).join('')}</div>`;

@@ -149,7 +149,7 @@ class Engine {
       players: this.order.map((id) => { const p = this.players[id]; return { id, name: p.name, av: p.av, score: p.score, fooled: p.fooled, right: p.right, duped: p.duped, on: here.includes(id) }; }),
     };
     if (P === 'pick') Object.assign(v, { picker: this.picker, choices: this.choices });
-    if (['write', 'vote', 'reveal'].includes(P)) v.q = { t: this.q.q, c: this.q.c };
+    if (['write', 'vote', 'reveal'].includes(P)) v.q = { t: this.q.q, c: this.q.c, im: this.q.late && P !== 'reveal' ? '' : this.q.img };
     if (P === 'write') Object.assign(v, { done: Object.keys(this.ans), rej: this.rej });
     if (P === 'vote') Object.assign(v, { done: Object.keys(this.votes), opts: this.opts.map((o) => o.t) });
     if (P === 'reveal') Object.assign(v, { opts: this.opts, gain: this.gain });
