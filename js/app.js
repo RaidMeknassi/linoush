@@ -30,7 +30,7 @@ async function enter(code, asHost, saved) {
   let dirty = false;
   if (asHost) {
     eng = new Engine(code, ME.id, saved);
-    if (!saved) { eng.used = store.get('used2', []); Object.assign(eng.set, store.get('set', {})); if (!store.get('sl')) { eng.set.rounds = LIMITS.rounds.def; store.set('sl', 1); } for (const k in LIMITS) { const l = LIMITS[k]; if (!(eng.set[k] >= l.min && eng.set[k] <= l.max)) eng.set[k] = l.def; } eng.set.cats = eng.set.cats.filter((c) => CATS[c]); }
+    if (!saved) { eng.used = store.get('used2', []); Object.assign(eng.set, store.get('set', {})); if (!store.get('sl')) { eng.set.rounds = LIMITS.rounds.def; store.set('sl', 1); } for (const k in LIMITS) { const l = LIMITS[k]; if (!(eng.set[k] >= l.min && eng.set[k] <= l.max)) eng.set[k] = l.def; } { const n = Object.keys(CATS).length; if (store.get('ncats') !== n) { eng.set.cats = Object.keys(CATS); store.set('ncats', n); } } /* فئات جديدة: نفعّلها كلها */ eng.set.cats = eng.set.cats.filter((c) => CATS[c]); }
     eng.onchange = () => { if (!dirty) { dirty = true; queueMicrotask(() => { dirty = false; const v = eng.view(); got(v); net.send('p', v); store.set('host', { at: Date.now(), d: eng.save() }); store.set('used2', eng.used); }); } };
     push();
     eng.changed();
