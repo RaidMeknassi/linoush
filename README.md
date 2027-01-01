@@ -10,3 +10,5 @@
 
 هاتف المضيف يدير الغرفة، والهواتف تتصل عبر وسطاء MQTT عامّين ومجانيين (`js/net.js`).
 الخطوط: Lalezar وReadex Pro (رخصة OFL). المكتبات: MQTT.js وqrcode-generator (رخصة MIT).
+
+الصور من [ويكيميديا كومنز](https://commons.wikimedia.org) برخص حرة، ورابط المصدر يظهر تحت كل صورة عند الكشف. الأعلام من flag-icons (رخصة MIT).

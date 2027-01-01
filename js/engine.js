@@ -32,7 +32,7 @@ class Engine {
     const wasAway = Date.now() - (p.seen || 0) > AWAY;
     p.seen = m.bye ? 0 : Date.now();
     if (wasAway || m.bye) ch = true;
-    const name = String(m.name || 'لاعب').trim().slice(0, 14), av = (m.av | 0) & 63;
+    const name = String(m.name || 'لاعب').trim().slice(0, 14), av = Math.min(84, Math.max(0, m.av | 0));
     if (p.name !== name || p.av !== av) { p.name = name; p.av = av; ch = true; }
     if (m.bye && this.phase === 'lobby' && m.id !== this.hostId) { delete this.players[m.id]; this.order = this.order.filter((x) => x !== m.id); ch = true; }
     if (!m.bye && m.r === this.round && m.g === this.gid) {
@@ -149,7 +149,7 @@ class Engine {
       players: this.order.map((id) => { const p = this.players[id]; return { id, name: p.name, av: p.av, score: p.score, fooled: p.fooled, right: p.right, duped: p.duped, on: here.includes(id) }; }),
     };
     if (P === 'pick') Object.assign(v, { picker: this.picker, choices: this.choices });
-    if (['write', 'vote', 'reveal'].includes(P)) v.q = { t: this.q.q, c: this.q.c };
+    if (['write', 'vote', 'reveal'].includes(P)) v.q = { t: this.q.q, c: this.q.c, im: this.q.late && P !== 'reveal' ? '' : this.q.img };
     if (P === 'write') Object.assign(v, { done: Object.keys(this.ans), rej: this.rej });
     if (P === 'vote') Object.assign(v, { done: Object.keys(this.votes), opts: this.opts.map((o) => o.t) });
     if (P === 'reveal') Object.assign(v, { opts: this.opts, gain: this.gain });
