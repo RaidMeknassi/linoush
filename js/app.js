@@ -158,7 +158,7 @@ const V = {
   },
   pick() {
     const me = S.picker === ME.id, p = P(S.picker);
-    return `${top_()}${away()}<div class="center">${p ? `<div style="width:88px;margin:auto">${mask(p.av)}</div>` : ''}<h2 style="font-size:34px">${me ? 'دورك! اختر الفئة' : esc(p?.name) + ' يختار الفئة'}</h2></div>
+    return `${top_()}${away()}<div class="center"><h2 style="font-size:34px">${me ? 'دورك! اختر الفئة' : 'الدور على ' + esc(p?.name)}</h2>${me ? '' : '<p>لاختيار الفئة</p>'}</div>
     <div class="cats">${S.choices.filter((c) => CATS[c]).map((c) => `<button class="cat" style="background:${CATS[c].color}" data-do="pick" data-id="${c}" ${me ? '' : 'disabled'}>${CATS[c].name}</button>`).join('')}</div>${hostBtn('اختر عشوائيًا')}`;
   },
   write() {
