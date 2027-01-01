@@ -32,7 +32,7 @@ class Engine {
     const wasAway = Date.now() - (p.seen || 0) > AWAY;
     p.seen = m.bye ? 0 : Date.now();
     if (wasAway || m.bye) ch = true;
-    const name = String(m.name || 'لاعب').trim().slice(0, 14), av = Math.min(96, Math.max(0, m.av | 0)), dn = (m.dn | 0) & 7;
+    const name = String(m.name || 'لاعب').trim().slice(0, 14), av = Math.min(97, Math.max(0, m.av | 0)), dn = Math.min(15, Math.max(0, m.dn | 0));
     if (p.name !== name || p.av !== av || p.dn !== dn) { p.name = name; p.av = av; p.dn = dn; ch = true; }
     if (m.bye && this.phase === 'lobby' && m.id !== this.hostId) { delete this.players[m.id]; this.order = this.order.filter((x) => x !== m.id); ch = true; }
     const out = !!m.out && !m.bye;

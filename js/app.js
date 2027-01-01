@@ -2,8 +2,8 @@
 const $ = (s, r = document) => r.querySelector(s), app = $('#app');
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('lin_' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('lin_' + k, JSON.stringify(v)); } catch {} } };
 const tab = new URLSearchParams(location.search).get('as') || ''; /* للتجربة: عدة لاعبين في متصفح واحد */
-const ME = { id: store.get('id' + tab) || Math.random().toString(36).slice(2, 12), name: store.get('name' + tab, ''), av: store.get('av' + tab, 0), dn: store.get('dn' + tab, Math.floor(Math.random() * 8)) };
-if (ME.av < 85) ME.av = 85 + Math.floor(Math.random() * CHAR_NAMES.length);
+const ME = { id: store.get('id' + tab) || Math.random().toString(36).slice(2, 12), name: store.get('name' + tab, ''), av: store.get('av' + tab, 0), dn: store.get('dn' + tab, Math.floor(Math.random() * DANCE_NAMES.length)) };
+if (ME.av < 85) ME.av = 85 + Math.floor(Math.random() * 12);
 store.set('id' + tab, ME.id);
 let net, eng, S = null, my = {}, key = '', deadline = 0, total = 1, lastSeen = 0, room = '', joinedAt = 0, timers = [], lastPhase = '', muted = store.get('mute', false);
 
@@ -131,7 +131,7 @@ let c3;
 const stageBox = (list) => `<div class="stage" data-stage="${esc(JSON.stringify(list))}">${list.map((p) => mask(85 + p.c)).join('')}</div>`;
 async function mountStage() {
   const el = $('[data-stage]'); if (!el) return;
-  try { c3 = c3 || import('./chars.min.js?v=1'); const C = await c3; if (el.isConnected) C.stage(el, JSON.parse(el.dataset.stage)); } catch (e) { c3 = null; console.warn('3D', e); }
+  try { c3 = c3 || import('./chars.min.js?v=3'); const C = await c3; if (el.isConnected) C.stage(el, JSON.parse(el.dataset.stage)); } catch (e) { c3 = null; console.warn('3D', e); }
 }
 const showMe = () => { const el = $('.me [data-stage]'); if (el) { el.dataset.stage = JSON.stringify([{ c: ME.av - 85, d: ME.dn }]); mountStage(); } };
 /* إيقاع رقصة الفائز */
@@ -159,7 +159,7 @@ const V = {
     ${h ? `<button class="btn" data-do="join" data-c="${h}">انضم إلى الغرفة ${h}</button><button class="ghost" data-do="nohash">أنشئ غرفة أخرى</button>`
       : `<button class="btn" data-do="create">أنشئ غرفة جديدة</button><div class="or"><input class="field grow" id="code" inputmode="numeric" maxlength="6" placeholder="رمز الغرفة" aria-label="رمز الغرفة"><button class="btn alt" data-do="joincode">ادخل</button></div>`}
     ${isApp() ? '' : `<button class="dl" data-do="install">${dlIcon}<span>حمّل اللعبة</span></button><p class="card" id="dlhow" hidden></p>`}
-    <ol class="how"><li>يظهر سؤال غريب، فيكتب كل لاعب جوابًا كاذبًا يبدو صحيحًا.</li><li>تختلط الأكاذيب بالجواب الصحيح، وعليك أن تكشفه.</li><li>نقطتان (+2) إن كشفت الحقيقة، ونقطة (+1) عن كل صاحب خدعته.</li></ol>`;
+    <ol class="how"><li>يظهر سؤال غريب، فيكتب كل لاعب جوابًا كاذبًا يبدو صحيحًا.</li><li>تختلط الأكاذيب بالجواب الصحيح، وعليك أن تكشفه.</li><li>نقطتان (+2) إن كشفت الحقيقة، ونقطة (+1) عن كل صاحب خدعته.</li></ol><p class="cred">شخصية «الأشقر»: <a href="https://sketchfab.com/3d-models/caracter-b0267b661fda4c1e8f5271ccb4761dc6" target="_blank" rel="noopener">caracter by taeemtasbi</a>، رخصة <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (معدّلة). رقصات مسجّلة: CMU Motion Capture.</p>`;
   },
   wait() {
     const q = Date.now() - joinedAt > 12000;

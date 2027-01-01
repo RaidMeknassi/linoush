@@ -13,3 +13,5 @@
 الخطوط: Lalezar وReadex Pro (رخصة OFL). المكتبات: MQTT.js وqrcode-generator (رخصة MIT).
 
 الصور من [ويكيميديا كومنز](https://commons.wikimedia.org) برخص حرة، ورابط المصدر يظهر تحت كل صورة عند الكشف. الأعلام من flag-icons (رخصة MIT).
+
+شخصية «الأشقر» مبنية على [caracter](https://sketchfab.com/3d-models/caracter-b0267b661fda4c1e8f5271ccb4761dc6) للفنان taeemtasbi، رخصة CC BY 4.0، مع تعديلات: تخفيف النموذج وإضافة هيكل عظمي. الرقصات المسجّلة من مكتبة CMU Graphics Lab Motion Capture (mocap.cs.cmu.edu).

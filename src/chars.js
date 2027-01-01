@@ -1,5 +1,9 @@
 /* شخصيات لينوش ثلاثية الأبعاد ورقصاتها. كل شيء مرسوم بالكود، بلا ملفات نماذج. */
-import { WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, MeshStandardMaterial, MeshBasicMaterial, SphereGeometry, CapsuleGeometry, CylinderGeometry, ConeGeometry, TorusGeometry, LatheGeometry, ExtrudeGeometry, Shape, Vector2, Vector3, HemisphereLight, DirectionalLight, Box3, DoubleSide, SRGBColorSpace, ACESFilmicToneMapping, CanvasTexture } from 'three';
+import { WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, MeshStandardMaterial, MeshBasicMaterial, SphereGeometry, CapsuleGeometry, CylinderGeometry, ConeGeometry, TorusGeometry, LatheGeometry, ExtrudeGeometry, Shape, Vector2, Vector3, HemisphereLight, DirectionalLight, Box3, DoubleSide, SRGBColorSpace, ACESFilmicToneMapping, CanvasTexture, Quaternion, PMREMGenerator } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import CLIPS from './clips.json';
 
 const PI = Math.PI, mats = {};
 const M = (c, o) => { const k = c + JSON.stringify(o || ''); return mats[k] ||= new MeshStandardMaterial({ color: c, roughness: .5, metalness: 0, ...o }); };
@@ -90,6 +94,7 @@ export const CHARS = [
     const mo = tor(.26, .028, '#5b2f28', PI * .8); put(h, mo, 0, -.38, 1.0, .35, 0, PI * 1.1); for (const s of [-1, 1]) put(h, ell(.07, .085, .03, '#ffffff'), s * .075, -.64, 1.0, .5); const hp = tor(R + .1, .07, '#e2332f', PI); put(h, hp, 0, .02, -.05); for (const s of [-1, 1]) put(h, cyl(.26, .26, .2, '#e2332f'), s * .92, 0, -.05, 0, 0, PI / 2); const t = new Group(); put(t, cap(.045, .4, c), 0, -.22, 0); put(t, ell(.09, .16, .09, '#3b2c24'), 0, -.52, 0); put(r.hips, t, 0, .05, -.27, .5); r.tail = t; return r; }],
   ['الجدة', () => { const g = '#c9c6cf', r = rig({ skin: '#f3c6a5', shirt: '#c2547a', pants: '#c2547a', shoe: '#6a3348' }), h = r.head; ears(h, '#f3c6a5', '#e5a584'); hairCap(h, g, { cut: .54, tilt: -.42 }); put(h, S(.42, g), 0, 1.02, -.2); put(h, tor(.3, .06, '#c2547a'), 0, .78, -.14, PI / 2 - .2); eyes(h, { r: .13 }); for (const s of [-1, 1]) { const q = tor(.235, .032, '#b9862c', 2 * PI, { metalness: .6, roughness: .3 }); on(h, q, s * .33, .04, R + .08); } const br = tor(.1, .028, '#b9862c', PI, { metalness: .6, roughness: .3 }); on(h, br, 0, .06, R + .1);
     brows(h, '#aaa6b2', { b: .42, tilt: -.2 }); nose(h, '#eaa988', .11, .09, .12, -.12); cheeks(h); smile(h, '#a4324a', { r: .17, b: -.34 }); skirt(r, '#c2547a', .58, .6, '#f7c948'); put(r.torso, lathe([[.17, .78], [.34, .6], [.47, .3], [.45, .26]], '#1f8f7a'), 0, 0, 0); for (let i = 0; i < 9; i++) { const a = i * 2 * PI / 9; put(r.torso, S(.05, i % 2 ? '#f7b733' : '#fff4dc'), Math.sin(a) * .42, .36, Math.cos(a) * .42); } return r; }],
+  ['الأشقر', () => real('models/caracter.glb')],
 ];
 
 /* ---------- الرقصات: r مفاصل، b نبضة الإيقاع ---------- */
@@ -106,17 +111,55 @@ export const DANCES = [
   ['الموجة', (r, b) => { r.aL.rotation.z = 1.5 + .45 * sn(b); r.eL.rotation.z = .65 * sn(b - .9); r.aR.rotation.z = -1.5 + .45 * sn(b - 3.0); r.eR.rotation.z = .65 * sn(b - 2.1); r.torso.rotation.z = .16 * sn(b - 1.5); r.torso.position.x = .07 * sn(b - 1.5); r.head.rotation.z = .2 * sn(b - 1.5); r.hips.position.x = -.08 * sn(b - 1.2); const k = .18 + .12 * sn(b * 2); legs(r, k, 2 * k, k, 2 * k); r.root.rotation.y = .25 * sn(b / 3); }],
   ['الدوّامة', (r, b) => { const p = ((b / (4 * PI)) % 1 + 1) % 1, s = p < .5 ? 0 : ease((p - .5) * 2); r.root.rotation.y = s * 4 * PI; const w = p >= .5; if (w) { arms(r, 1.9, 1.9, 0, 0, .25, .25); legs(r, .05, .1, 1.1, 1.9); r.head.rotation.x = -.15; } else { const t = sn(b * 2); arms(r, .6, .6, -1.0 - .5 * t, -1.0 + .5 * t, 1.1, 1.1); legs(r, .25 + .25 * t, .5, .25 - .25 * t, .5); r.torso.rotation.y = .3 * t; r.head.rotation.z = .12 * t; } }],
 ];
+/* رقصات مسجّلة من راقصين حقيقيين (CMU Motion Capture) */
+const ORD = ['hips', 'torso', 'head', 'aL', 'eL', 'aR', 'eR', 'lL', 'kL', 'lR', 'kR'], un = (s) => new Int16Array(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer);
+const q0 = new Quaternion(), q1 = new Quaternion(), v0 = new Vector3(), v1 = new Vector3(), UP = new Vector3(0, 1, 0);
+for (const [name, c] of CLIPS) DANCES.push([name, (r, b, t) => {
+  c.Q ||= un(c.q); c.P ||= un(c.p); const x = (t * c.f) % c.n, i = x | 0, j = (i + 1) % c.n, w = x - i;
+  ORD.forEach((k, s) => { const a = (i * 11 + s) * 4, d = (j * 11 + s) * 4; q0.fromArray(c.Q, a).normalize(); q1.fromArray(c.Q, d).normalize(); r[k].quaternion.copy(q0.slerp(q1, w)); });
+  const g = (o) => (c.P[i * 3 + o] * (1 - w) + c.P[j * 3 + o] * w) / 10000; r.root.position.x += g(0) * .8; r.root.position.z += g(2) * .8; r.clipH = g(1);
+}]);
 function pose(r, t, dance) {
   for (const k of ['hips', 'torso', 'head', 'aL', 'aR', 'eL', 'eR', 'lL', 'lR', 'kL', 'kR', 'root']) r[k].rotation.set(0, 0, 0);
-  r.hips.position.set(0, 0, 0); r.torso.position.set(0, .12, 0); r.root.position.set(r.x0 || 0, 0, 0); r.jump = 0;
+  r.hips.position.set(0, 0, 0); r.torso.position.set(0, .12, 0); r.root.position.set(r.x0 || 0, 0, 0); r.jump = 0; r.clipH = 0;
   const b = t * 2 * PI * (112 / 60) / 2;
   if (dance == null) { arms(r, .22, .22, 0, 0, .15, .15); legs(r, .03, .06, .03, .06); r.torso.rotation.z = .015 * sn(t * 1.6); r.head.rotation.z = .04 * sn(t * 1.1); r.torso.position.y = .12 + .012 * sn(t * 2.2); }
-  else DANCES[dance][1](r, b);
+  else DANCES[dance][1](r, b, t);
   /* القدم على الأرض دائمًا */
   const len = (l, k) => .04 + .36 * cs(l.rotation.x) * cs(l.rotation.z) + .36 * cs(l.rotation.x + k.rotation.x) + .1;
-  r.hips.position.y = Math.max(len(r.lL, r.kL), len(r.lR, r.kR)) + r.jump;
-  for (const s of ['L', 'R']) r['f' + s].rotation.x = -(r['l' + s].rotation.x + r['k' + s].rotation.x) * .85;
+  if (r.clipH) {
+    r.hips.position.y = r.clipH * .86; r.root.updateMatrixWorld(true); if (!r.real) { const y = r.head.getWorldPosition(v0).y; if (y < R) { r.hips.position.y += R - y; r.root.updateMatrixWorld(true); } }
+    for (const s of ['L', 'R']) { r['k' + s].getWorldQuaternion(q0); v0.set(0, 0, 1).applyQuaternion(q0); q1.setFromAxisAngle(UP, Math.atan2(v0.x, v0.z)); r['f' + s].quaternion.copy(q0.invert().multiply(q1)); }
+  } else r.hips.position.y = Math.max(len(r.lL, r.kL), len(r.lR, r.kR)) + r.jump;
+  if (!r.clipH) for (const s of ['L', 'R']) r['f' + s].rotation.x = -(r['l' + s].rotation.x + r['k' + s].rotation.x) * .85;
+  if (r.after) r.after();
   if (r.tail) r.tail.rotation.z = .4 * sn(b * 2); if (r.ears) r.ears.forEach((e, i) => { e.rotation.x = .2 * sn(b * 2 + i); }); if (r.flaps) r.flaps.forEach((e, i) => { e.rotation.x = .6 + .3 * sn(b * 2 + i * 1.4); });
+}
+
+/* ---------- الشخصيات الواقعية: نموذج بهيكل عظمي يتبع الهيكل نفسه ---------- */
+const proxy = () => { const r = {}; for (const k of ['root', ...ORD, 'fL', 'fR']) r[k] = new Group(); r.root.add(r.hips); r.hips.add(r.torso, r.lL, r.lR); r.torso.add(r.head, r.aL, r.aR); r.aL.add(r.eL); r.aR.add(r.eR); r.lL.add(r.kL); r.lR.add(r.kR); r.kL.add(r.fL); r.kR.add(r.fR); return r; };
+const files = {};
+async function real(url) {
+  const g = await (files[url] ||= new GLTFLoader().loadAsync(new URL('../' + url, import.meta.url).href).catch((e) => { delete files[url]; throw e; }));
+  const r = proxy(), box = new Group(), m = clone(g.scene), B = {}, SC = 1.92; m.traverse((o) => { o.frustumCulled = false; if (o.isBone) B[o.name] = o; if (o.material && !o.material.userData.t) { o.material.userData.t = 1; o.material.color.setScalar(.66); } });
+  /* المشهد يُستعمل مرة واحدة في كل وقت: نعيد العظام إلى وضع البداية */
+  const bind = g.bind ||= Object.fromEntries(Object.entries(B).map(([k, b]) => [k, b.position.clone()]));
+  const DOWN = new Vector3(0, -1, 0), fix = {}; for (const [k, c] of [['aL', 'eL'], ['eL', 'hL'], ['aR', 'eR'], ['eR', 'hR'], ['lL', 'kL'], ['kL', 'fL'], ['lR', 'kR'], ['kR', 'fR']]) fix[k] = new Quaternion().setFromUnitVectors(bind[c].clone().normalize(), DOWN);
+  /* بطانة داكنة داخل الأكمام والسترة تسدّ الفراغات حين ترتفع الذراع */
+  { const ln = '#2b2c30', tube = (b, c, a, e, rx, rz) => { const v = bind[c], L = v.length(), k = cyl(a, e, L, ln, { roughness: .8 }); k.scale.set(rx, 1, rz); k.position.copy(v).multiplyScalar(.5); k.quaternion.setFromUnitVectors(DOWN, v.clone().normalize()); B[b].add(k); }; for (const q of ['L', 'R']) { tube('a' + q, 'e' + q, .05, .042, .95, 1.25); tube('e' + q, 'h' + q, .042, .03, 1, 1.1); } const t = cap(.1, .3, ln, { roughness: .8 }); t.scale.set(1.5, 1, .74); t.position.set(0, .02, -.005); B.chest.add(t); }
+  box.scale.setScalar(SC); box.add(m); r.root.add(box); r.env = 1; r.real = 1;
+  const W = {}, set = (k, q) => { W[k] = q.clone(); const p = B[k].parent, pq = p.isBone ? W[p.name] : q0.identity(); B[k].quaternion.copy(pq.clone().invert().multiply(q)); };
+  const gq = (k) => r[k].getWorldQuaternion(new Quaternion()), FL = .951, AN = .096;
+  r.after = () => {
+    const rq = r.root.quaternion.clone(), rp = r.root.position.clone(); r.root.updateMatrixWorld(true); const Q = {}; for (const k of [...ORD, 'fL', 'fR']) Q[k] = gq(k); const inv = rq.clone().invert(); for (const k in Q) Q[k].premultiply(inv);
+    set('hips', Q.hips); set('spine', Q.hips.clone().slerp(Q.torso, .5)); set('chest', Q.torso); set('head', Q.torso.clone().slerp(Q.head, .85));
+    for (const s of ['L', 'R']) { set('a' + s, Q['a' + s].clone().multiply(fix['a' + s])); set('e' + s, Q['e' + s].clone().multiply(fix['e' + s])); set('h' + s, W['e' + s]); set('l' + s, Q['l' + s].clone().multiply(fix['l' + s])); set('k' + s, Q['k' + s].clone().multiply(fix['k' + s])); set('f' + s, Q['f' + s]); }
+    /* ارتفاع الحوض: القدم على الأرض، أو كما سُجّل في الرقصة */
+    const y = (s) => { let t = v0.copy(bind['l' + s]).applyQuaternion(W.hips).y; t += v0.copy(bind['k' + s]).applyQuaternion(W['l' + s]).y; return t + v0.copy(bind['f' + s]).applyQuaternion(W['k' + s]).y; };
+    const low = -Math.min(y('L'), y('R')) + AN, h = r.clipH ? Math.max(r.clipH * .885, low - .02) : low + r.jump * .5;
+    B.hips.position.set(r.hips.position.x / SC * 1.3, h, r.hips.position.z / SC);
+  };
+  return r;
 }
 
 /* ---------- المسرح ---------- */
@@ -130,22 +173,24 @@ function scene() {
 }
 let shadowMat;
 /* el: عنصر يُعرض فيه المسرح. list: [{c: الشخصية, d: الرقصة أو null}] */
-export function stage(el, list) {
+let envMap; const useEnv = (s, rs) => { for (const r of rs) if (r.env) { envMap ||= new PMREMGenerator(gl).fromScene(new RoomEnvironment(), .04).texture; r.root.traverse((o) => { if (o.isSkinnedMesh) { o.material.envMap = envMap; o.material.envMapIntensity = .35; } }); } };
+export async function stage(el, list) {
   if (!gl) setup();
-  cancelAnimationFrame(raf);
+  cancelAnimationFrame(raf); const token = cur = {};
+  const built = await Promise.all(list.map((p) => CHARS[p.c][1]())); if (token !== cur || !el.isConnected) return;
   const s = scene(), n = list.length, gap = 2.15; shadowMat ||= blob();
-  const rs = list.map((p, i) => { const r = CHARS[p.c][1](); r.x0 = (i - (n - 1) / 2) * gap; r.d = p.d; s.add(r.root); const sh = new Mesh(new CylinderGeometry(.85, .85, .001, 32), shadowMat); sh.position.set(r.x0, .005, 0); s.add(sh); r.sh = sh; return r; });
+  const rs = list.map((p, i) => { const r = built[i]; r.x0 = (i - (n - 1) / 2) * gap; r.d = p.d; s.add(r.root); const sh = new Mesh(new CylinderGeometry(.85, .85, .001, 32), shadowMat); sh.position.set(r.x0, .005, 0); s.add(sh); r.sh = sh; return r; });
   const cam = new PerspectiveCamera(26, 1, .1, 60);
   rs.forEach((r) => pose(r, 0, null)); const top = Math.max(...rs.map((r) => new Box3().setFromObject(r.root).max.y + (r.d === 4 ? .62 : 0)));
   const t0 = performance.now(); el.replaceChildren(gl.domElement); gl.domElement.style.cssText = 'width:100%;height:100%;display:block';
   let W = 0, H = 0;
-  const token = cur = {};
+  useEnv(s, rs);
   const frame = (now) => {
     if (token !== cur) return;
-    if (!el.isConnected) { cur = null; s.traverse((o) => o.geometry?.dispose()); return; }
+    if (!el.isConnected) { cur = null; rs.forEach((r) => { if (!r.real) r.root.traverse((o) => o.geometry?.dispose()); }); return; }
     raf = requestAnimationFrame(frame);
     const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
-    if (w !== W || h !== H) { W = w; H = h; gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); gl.setSize(w, h, false); cam.aspect = w / h; const needH = top + .55, needW = 2.9 + (n - 1) * gap, d = Math.max(needH, needW / cam.aspect) / 2 / Math.tan(13 * PI / 180); cam.position.set(0, needH / 2 + .35, d + .9); cam.lookAt(0, needH / 2 - .12, 0); cam.updateProjectionMatrix(); }
+    if (w !== W || h !== H) { W = w; H = h; gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); gl.setSize(w, h, false); cam.aspect = w / h; const needH = top + .55, needW = 2.9 + (n - 1) * gap + Math.max(...rs.map((r) => (r.d === 12 ? 2 : r.real ? .7 : 0))), d = Math.max(needH, needW / cam.aspect) / 2 / Math.tan(13 * PI / 180); cam.position.set(0, needH / 2 + .35, d + .9); cam.lookAt(0, needH / 2 - .12, 0); cam.updateProjectionMatrix(); }
     const t = (now - t0) / 1000;
     rs.forEach((r, i) => { pose(r, t + i * .07, r.d); const q = 1 - r.jump * .6; r.sh.scale.set(q, 1, q); r.sh.position.x = r.root.position.x; });
     gl.render(s, cam);
@@ -154,7 +199,8 @@ export function stage(el, list) {
 }
 export function stop() { cur = null; cancelAnimationFrame(raf); }
 /* صورة ثابتة (لصنع الأيقونات) */
-export function still(c, { size = 256, d = null, t = 0, head = true, ry = 0 } = {}) {
-  if (!gl) setup(); stop(); const s = scene(), r = CHARS[c][1](); s.add(r.root); pose(r, t, d); r.root.rotation.y += ry; gl.setPixelRatio(1); gl.setSize(size, size, false); const cam = new PerspectiveCamera(22, 1, .1, 60);
+export async function still(c, { size = 256, d = null, t = 0, head = true, ry = 0 } = {}) {
+  if (!gl) setup(); stop(); const s = scene(), r = await CHARS[c][1](); s.add(r.root); useEnv(s, [r]); pose(r, t, d); r.root.rotation.y += ry; gl.setPixelRatio(1); gl.setSize(size, size, false); const cam = new PerspectiveCamera(22, 1, .1, 60);
+  if (head && r.real) { const cam = new PerspectiveCamera(22, 1, .1, 60); cam.position.set(0, 3.38, 2.75); cam.lookAt(0, 3.33, 0); gl.render(s, cam); return gl.domElement.toDataURL('image/webp', .9); }
   if (head) { s.remove(r.root); s.add(r.head); r.head.position.set(0, 0, 0); r.head.rotation.set(0, ry, 0); } s.updateMatrixWorld(true); const bx = new Box3().setFromObject(head ? r.head : r.root), c0 = bx.getCenter(new Vector3()), z = bx.getSize(new Vector3()), sz = Math.max(z.x, z.y) * 1.07; cam.position.set(c0.x, c0.y + .15, sz / 2 / Math.tan(11 * PI / 180) + (head ? .75 : .3)); cam.lookAt(c0.x, c0.y, 0); gl.render(s, cam); return gl.domElement.toDataURL('image/webp', .9);
 }
