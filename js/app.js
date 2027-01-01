@@ -90,6 +90,13 @@ const faces = (ids) => `<div class="who">${ids.map(P).filter(Boolean).map((p) =>
 const ranked = () => [...S.players].sort((a, b) => b.score - a.score);
 const rank = () => { const r = ranked(); return `<ol class="rank">${r.map((p) => `<li class="${p.id === ME.id ? 'self' : ''}"><span class="n">${1 + r.findIndex((x) => x.score === p.score)}</span>${mask(p.av)}<span>${esc(p.name)}</span><span class="s">${p.score | 0}</span>${S.gain?.[p.id] ? `<span class="g">+${S.gain[p.id] | 0}</span>` : ''}</li>`).join('')}</ol>`; };
 
+/* ---------- تثبيت اللعبة على الهاتف ---------- */
+let inst = null;
+const isApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const dlIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>';
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst = e; });
+window.addEventListener('appinstalled', () => { inst = null; toast('ثُبّتت لينوش على جهازك'); $('.dl')?.remove(); });
+
 const V = {
   home() {
     const h = hashRoom();
@@ -97,6 +104,7 @@ const V = {
     <section class="card"><div class="me"><button class="avb" data-do="av" aria-label="غيّر القناع">${mask(ME.av)}<span>${I.re}</span></button><label class="grow">اسمك<input class="field" id="name" maxlength="14" autocomplete="nickname" placeholder="مثلًا: رائد" value="${esc(ME.name)}"></label></div></section>
     ${h ? `<button class="btn" data-do="join" data-c="${h}">انضم إلى الغرفة ${h}</button><button class="ghost" data-do="nohash">أنشئ غرفة أخرى</button>`
       : `<button class="btn" data-do="create">أنشئ غرفة جديدة</button><div class="or"><input class="field grow" id="code" inputmode="numeric" maxlength="6" placeholder="رمز الغرفة" aria-label="رمز الغرفة"><button class="btn alt" data-do="joincode">ادخل</button></div>`}
+    ${isApp() ? '' : `<button class="ghost dl" data-do="install">${dlIcon}<span>حمّل اللعبة على هاتفك</span></button><p class="card" id="dlhow" hidden></p>`}
     <ol class="how"><li>يظهر سؤال غريب، فيكتب كل لاعب جوابًا كاذبًا يبدو صحيحًا.</li><li>تختلط الأكاذيب بالجواب الصحيح، وعليك أن تكشفه.</li><li>1000 نقطة إن كشفت الحقيقة، و500 عن كل صاحب خدعته.</li></ol>`;
   },
   wait() {
@@ -178,6 +186,12 @@ const DO = {
   joincode() { const c = latinDigits($('#code').value).replace(/\D/g, ''); if (c.length !== 6) return toast('الرمز من 6 أرقام'); if (named()) enter(c, false); },
   nohash() { ME.name = $('#name').value; history.replaceState(null, '', location.pathname + location.search); render(true); },
   home() { if (eng && S?.players.length > 1 && !confirm('إذا خرجت تنتهي الغرفة للجميع. هل تخرج؟')) return; if (eng) store.set('host', null); leave(); history.replaceState(null, '', location.pathname + location.search); render(true); },
+  async install() {
+    if (inst) { const e = inst; inst = null; e.prompt(); await e.userChoice; return; }
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), h = $('#dlhow');
+    h.textContent = ios ? 'في آيفون: اضغط زر المشاركة في المتصفح، ثم اختر «إضافة إلى الشاشة الرئيسية».' : 'افتح قائمة المتصفح، ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».';
+    h.hidden = false; h.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  },
   mute() { muted = !muted; store.set('mute', muted); render(true); },
   async share() { const d = { title: 'لينوش', text: 'العب معي لينوش! رمز الغرفة: ' + room, url: link() }; try { if (navigator.share) return await navigator.share(d); } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(link()); toast('نُسخ الرابط'); } catch { prompt('انسخ الرابط:', link()); } },
   set(b) { eng.configure({ [b.dataset.k]: +b.dataset.v }); store.set('set', eng.set); },
