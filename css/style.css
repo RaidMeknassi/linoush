@@ -42,7 +42,14 @@ svg{display:block}
 .or{display:flex;gap:10px;margin-top:0}.or .field{text-align:center;font-weight:700;letter-spacing:.12em;direction:ltr}.or .btn{width:auto;flex:none}
 .how{list-style:none;padding:0;display:grid;gap:10px;counter-reset:h}.how li{counter-increment:h;display:flex;gap:12px;align-items:baseline}
 .how li:before{content:counter(h);font-family:Lalezar;font-size:26px;color:var(--sun);width:20px;flex:none}
-.dl{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px}.dl svg{width:24px;color:var(--sun)}[hidden]{display:none!important}
+
+/* زر أحمر زجاجي */
+.dl{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:14px;width:min(100%,330px);margin:2px auto 4px;min-height:82px;padding:10px 24px;border-radius:26px;color:#fff;border:3px solid #120000;
+background:radial-gradient(120% 60% at 50% 100%,#ff1a1a 0,#c40000 38%,transparent 72%),linear-gradient(90deg,#2a0000,#8b0000 14%,#8b0000 86%,#2a0000);box-shadow:inset 0 0 0 1.5px #ffffff40,inset 0 -9px 10px -3px #1a0000,inset 0 0 16px #200000,0 7px 14px #0008;transition:transform .1s,filter .1s}
+.dl:before{content:"";position:absolute;z-index:-1;top:5px;left:12px;right:12px;height:36%;border-radius:18px 18px 10px 10px;background:linear-gradient(#ffffffc4,#ffffff4d)}
+.dl:active{transform:translateY(3px) scale(.985);filter:brightness(1.15)}
+.dl span{font-family:Lalezar;font-size:33px;line-height:1.2;text-shadow:0 2px 2px #000a,0 0 3px #0007}.dl svg{width:42px;flex:none;filter:drop-shadow(0 2px 1px #000a)}
+[hidden]{display:none!important}
 .face{display:block;width:min(54vw,220px);height:auto;margin:0 auto 6px;animation:nod 5s ease-in-out infinite;transform-origin:50% 90%}@keyframes nod{0%,80%,100%{transform:none}86%{transform:rotate(-5deg)}93%{transform:rotate(5deg)}}
 .mask{display:block;object-fit:contain;max-width:100%;max-height:150px}.faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:16px}.faces button{background:#F1DFB8;border-radius:16px;padding:6px;aspect-ratio:1}.faces .mask{width:100%;height:100%}.faces button[aria-pressed=true]{background:var(--sun);box-shadow:0 0 0 3px var(--ink)}
 /* الغرفة */

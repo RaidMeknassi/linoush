@@ -125,7 +125,7 @@ const rank = () => { const r = ranked(); return `<ol class="rank">${r.map((p) =>
 /* ---------- تثبيت اللعبة على الهاتف ---------- */
 let inst = null;
 const isApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const dlIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>';
+const dlIcon = '<svg viewBox="0 0 40 36" fill="#fff" aria-hidden="true"><path d="M17 1h6v15h8L20 27 9 16h8z"/><path d="M2 20h3.500v11.500h29V20H38v15H2z"/></svg>';
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst = e; });
 window.addEventListener('appinstalled', () => { inst = null; toast('ثُبّتت لينوش على جهازك'); $('.dl')?.remove(); });
 
@@ -136,7 +136,7 @@ const V = {
     <section class="card"><div class="me"><button class="avb" data-do="av" aria-label="اختر وجهك" aria-expanded="false">${mask(ME.av)}<span>${I.pen}</span></button><label class="grow">اسمك<input class="field" id="name" maxlength="14" autocomplete="nickname" placeholder="مثلًا: رائد" value="${esc(ME.name)}"></label></div><div class="faces" id="faces" hidden>${[...Array(FACES)].map((_, i) => 64 + i).concat([0, 9, 18, 27, 36, 45, 54]).map((n) => `<button data-do="face" data-n="${n}" aria-label="وجه ${n}" aria-pressed="${n === ME.av}">${mask(n)}</button>`).join('')}</div></section>
     ${h ? `<button class="btn" data-do="join" data-c="${h}">انضم إلى الغرفة ${h}</button><button class="ghost" data-do="nohash">أنشئ غرفة أخرى</button>`
       : `<button class="btn" data-do="create">أنشئ غرفة جديدة</button><div class="or"><input class="field grow" id="code" inputmode="numeric" maxlength="6" placeholder="رمز الغرفة" aria-label="رمز الغرفة"><button class="btn alt" data-do="joincode">ادخل</button></div>`}
-    ${isApp() ? '' : `<button class="ghost dl" data-do="install">${dlIcon}<span>حمّل اللعبة على هاتفك</span></button><p class="card" id="dlhow" hidden></p>`}
+    ${isApp() ? '' : `<button class="dl" data-do="install">${dlIcon}<span>حمّل اللعبة</span></button><p class="card" id="dlhow" hidden></p>`}
     <ol class="how"><li>يظهر سؤال غريب، فيكتب كل لاعب جوابًا كاذبًا يبدو صحيحًا.</li><li>تختلط الأكاذيب بالجواب الصحيح، وعليك أن تكشفه.</li><li>نقطتان (+2) إن كشفت الحقيقة، ونقطة (+1) عن كل صاحب خدعته.</li></ol>`;
   },
   wait() {
