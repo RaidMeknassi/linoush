@@ -5,6 +5,9 @@ const tab = new URLSearchParams(location.search).get('as') || ''; /* للتجر�
 const ME = { id: store.get('id' + tab) || Math.random().toString(36).slice(2, 12), name: store.get('name' + tab, ''), av: store.get('av' + tab, 64 + Math.floor(Math.random() * FACES)) };
 store.set('id' + tab, ME.id);
 if (ME.av > 63 + FACES) { ME.av = 64 + Math.floor(Math.random() * FACES); store.set('av' + tab, ME.av); } /* من اختار شخصية 3D سابقًا */
+/* صوري المحفوظة في هذا الهاتف */
+let mine = store.get('pics' + tab, []).filter((p) => addPic(p.h, p.d));
+if (isPic(ME.av) && !PICS[ME.av]) ME.av = 64;
 let net, eng, S = null, my = {}, key = '', deadline = 0, total = 1, lastSeen = 0, room = '', joinedAt = 0, timers = [], lastPhase = '', muted = store.get('mute', false);
 
 /* ---------- صوت ---------- */
@@ -24,6 +27,15 @@ const link = () => location.origin + location.pathname + '#' + room;
 const packet = (x) => ({ id: ME.id, name: ME.name, av: ME.av, g: S?.gid, r: S?.round, ...my, out: document.hidden ? 1 : 0, ...x });
 function push(x) { if (eng) eng.input(packet(x)); else net?.send('h', packet(x)); }
 
+/* تبادل الصور: كل هاتف يطلب الصورة التي تنقصه، ومن يملكها يرسلها */
+const out = () => (eng ? 'p' : 'h'), asked = {};
+askPic = (h) => { if (!net || Date.now() - (asked[h] || 0) < 2500) return; asked[h] = Date.now(); net.send(out(), { want: h }); };
+const sent = {};
+function picMsg(m) {
+  if (m && isPic(m.want)) { if (PICS[m.want] && Date.now() - (sent[m.want] || 0) > 800) { sent[m.want] = Date.now(); net?.send(out(), { pic: m.want, d: PICS[m.want] }); } else if (!PICS[m.want] && eng) askPic(m.want); return true; }
+  if (m && m.pic) { if (addPic(m.pic, m.d) && eng && Date.now() - (sent[m.pic] || 0) > 800) { sent[m.pic] = Date.now(); net?.send('p', { pic: m.pic, d: m.d }); } return true; }
+  return false;
+}
 async function enter(code, asHost, saved) {
   leave(); room = code; key = ''; S = null; my = {}; lastSeen = 0; joinedAt = Date.now();
   history.replaceState(null, '', location.pathname + location.search + '#' + code);
@@ -38,7 +50,7 @@ async function enter(code, asHost, saved) {
     timers.push(setInterval(() => eng.tick(), 300), setInterval(() => { push(); net.send('p', eng.view()); }, 3000));
   } else { render(); timers.push(setInterval(push, 3000)); }
   net.onstatus = (up) => { if (up) { asHost ? net.send('p', eng.view()) : push(); } };
-  await net.open(code, asHost ? 'h' : 'p', (m) => { if (asHost) { if (m.id !== ME.id) eng.input(m); } else got(m); });
+  await net.open(code, asHost ? 'h' : 'p', (m) => { if (picMsg(m)) return; if (asHost) { if (m.id !== ME.id) eng.input(m); } else got(m); });
   timers.push(setInterval(clock, 250));
   try { wake = await navigator.wakeLock?.request('screen'); } catch {}
 }
@@ -68,6 +80,7 @@ function got(v) {
 /* آخر 5 ثوانٍ: صوت وحواف حمراء تومض */
 const last5 = (s) => s <= 5 && s > 0 && ['write', 'vote'].includes(S?.phase);
 function clock() {
+  if (S) for (const p of S.players) if (isPic(p.av) && !PICS[p.av]) askPic(p.av);
   const b = $('.bar');
   $('#edge').classList.toggle('on', !!(b && S?.end && last5(Math.ceil((deadline - Date.now()) / 1000))));
   if (b && S?.end) {
@@ -131,11 +144,12 @@ const dlIcon = '<svg viewBox="0 0 40 36" fill="#fff" aria-hidden="true"><path d=
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst = e; });
 window.addEventListener('appinstalled', () => { inst = null; toast('ثُبّتت لينوش على جهازك'); $('.dl')?.remove(); });
 
+const mineHtml = () => mine.map((p) => `<span class="mp"><button data-do="face" data-n="${p.h}" aria-label="صورتي" aria-pressed="${p.h === ME.av}">${mask(p.h)}</button><button class="x" data-do="delpic" data-n="${p.h}" aria-label="حذف الصورة">×</button></span>`).join('');
 const V = {
   home() {
     const h = hashRoom();
     return `<header class="hero"><img class="face" src="logo.webp" width="485" height="560" alt=""><h1>لينوش</h1><p>العب وبيّن روحك: مثقف ولا بغل ولا كذاب</p></header>
-    <section class="card"><div class="me"><button class="avb" data-do="av" aria-label="اختر وجهك" aria-expanded="false">${mask(ME.av)}<span>${I.pen}</span></button><label class="grow">اسمك<input class="field" id="name" maxlength="14" autocomplete="nickname" placeholder="مثلًا: رائد" value="${esc(ME.name)}"></label></div><div class="faces" id="faces" hidden>${[...Array(FACES)].map((_, i) => 64 + i).concat([0, 9, 18, 27, 36, 45, 54]).map((n) => `<button data-do="face" data-n="${n}" aria-label="وجه ${n}" aria-pressed="${n === ME.av}">${mask(n)}</button>`).join('')}</div></section>
+    <section class="card"><div class="me"><button class="avb" data-do="av" aria-label="اختر وجهك" aria-expanded="false">${mask(ME.av)}<span>${I.pen}</span></button><label class="grow">اسمك<input class="field" id="name" maxlength="14" autocomplete="nickname" placeholder="مثلًا: رائد" value="${esc(ME.name)}"></label></div><div id="faces" hidden><input type="file" id="pick" accept="image/*" hidden><button class="btn addp" data-do="addpic">+ أضف صورة من هاتفك</button><div class="faces" id="mine">${mineHtml()}</div><div class="faces">${[...Array(FACES)].map((_, i) => 64 + i).concat([0, 9, 18, 27, 36, 45, 54]).map((n) => `<button data-do="face" data-n="${n}" aria-label="وجه ${n}" aria-pressed="${n === ME.av}">${mask(n)}</button>`).join('')}</div></div></section>
     ${h ? `<button class="btn" data-do="join" data-c="${h}">انضم إلى الغرفة ${h}</button><button class="ghost" data-do="nohash">أنشئ غرفة أخرى</button>`
       : `<button class="btn" data-do="create">أنشئ غرفة جديدة</button><div class="or"><input class="field grow" id="code" inputmode="numeric" maxlength="6" placeholder="رمز الغرفة" aria-label="رمز الغرفة"><button class="btn alt" data-do="joincode">ادخل</button></div>`}
     ${isApp() ? '' : `<button class="dl" data-do="install">${dlIcon}<span>حمّل اللعبة</span></button><p class="card" id="dlhow" hidden></p>`}
@@ -219,7 +233,9 @@ const hashRoom = () => (latinDigits(location.hash).match(/^#(\d{6})$/) || [])[1]
 function named() { const n = $('#name').value.trim(); if (!n) { toast('اكتب اسمك أولًا'); $('#name').focus(); return false; } ME.name = n.slice(0, 14); store.set('name' + tab, ME.name); store.set('av' + tab, ME.av); return true; }
 const DO = {
   av() { const g = $('#faces'); g.hidden = !g.hidden; $('.avb').setAttribute('aria-expanded', !g.hidden); },
-  face(b) { ME.av = +b.dataset.n; store.set('av' + tab, ME.av); $('.avb .mask').outerHTML = mask(ME.av); $('#faces').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); },
+  face(b) { ME.av = isPic(b.dataset.n) ? b.dataset.n : +b.dataset.n; store.set('av' + tab, ME.av); $('.avb .mask').outerHTML = mask(ME.av); app.querySelectorAll('[data-do=face]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.n === String(ME.av))); },
+  addpic() { const f = $('#pick'); f.value = ''; f.onchange = () => { if (f.files[0]) openCrop(f.files[0], (h, d) => { if (!mine.some((p) => p.h === h)) mine = [{ h, d }, ...mine].slice(0, 40); store.set('pics' + tab, mine); $('#mine').innerHTML = mineHtml(); DO.face({ dataset: { n: h } }); toast('حُفظت! اقطع وجهًا آخر، أو أغلق'); }); }; f.click(); },
+  delpic(b) { const h = b.dataset.n; mine = mine.filter((p) => p.h !== h); store.set('pics' + tab, mine); if (ME.av === h) DO.face({ dataset: { n: '64' } }); $('#mine').innerHTML = mineHtml(); },
   create() { if (named()) enter(String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000), true); },
   join(b) { if (named()) enter(b.dataset.c, false); },
   joincode() { const c = latinDigits($('#code').value).replace(/\D/g, ''); if (c.length !== 6) return toast('الرمز من 6 أرقام'); if (named()) enter(c, false); },
