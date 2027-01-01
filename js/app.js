@@ -30,7 +30,7 @@ async function enter(code, asHost, saved) {
   let dirty = false;
   if (asHost) {
     eng = new Engine(code, ME.id, saved);
-    if (!saved) { eng.used = store.get('used', []); Object.assign(eng.set, store.get('set', {})); eng.set.cats = eng.set.cats.filter((c) => CATS[c]); }
+    if (!saved) { eng.used = store.get('used', []); Object.assign(eng.set, store.get('set', {})); eng.set.rounds = ROUNDS; if (!TIMES.includes(eng.set.write)) eng.set.write = 60; eng.set.cats = eng.set.cats.filter((c) => CATS[c]); }
     eng.onchange = () => { if (!dirty) { dirty = true; queueMicrotask(() => { dirty = false; const v = eng.view(); got(v); net.send('p', v); store.set('host', { at: Date.now(), d: eng.save() }); store.set('used', eng.used); }); } };
     push();
     eng.changed();
@@ -105,7 +105,7 @@ const V = {
     ${h ? `<button class="btn" data-do="join" data-c="${h}">انضم إلى الغرفة ${h}</button><button class="ghost" data-do="nohash">أنشئ غرفة أخرى</button>`
       : `<button class="btn" data-do="create">أنشئ غرفة جديدة</button><div class="or"><input class="field grow" id="code" inputmode="numeric" maxlength="6" placeholder="رمز الغرفة" aria-label="رمز الغرفة"><button class="btn alt" data-do="joincode">ادخل</button></div>`}
     ${isApp() ? '' : `<button class="ghost dl" data-do="install">${dlIcon}<span>حمّل اللعبة على هاتفك</span></button><p class="card" id="dlhow" hidden></p>`}
-    <ol class="how"><li>يظهر سؤال غريب، فيكتب كل لاعب جوابًا كاذبًا يبدو صحيحًا.</li><li>تختلط الأكاذيب بالجواب الصحيح، وعليك أن تكشفه.</li><li>1000 نقطة إن كشفت الحقيقة، و500 عن كل صاحب خدعته.</li></ol>`;
+    <ol class="how"><li>يظهر سؤال غريب، فيكتب كل لاعب جوابًا كاذبًا يبدو صحيحًا.</li><li>تختلط الأكاذيب بالجواب الصحيح، وعليك أن تكشفه.</li><li>نقطتان (+2) إن كشفت الحقيقة، ونقطة (+1) عن كل صاحب خدعته. اللعبة 10 جولات.</li></ol>`;
   },
   wait() {
     const q = Date.now() - joinedAt > 12000;
@@ -119,7 +119,7 @@ const V = {
     <section class="card"><div class="row"><div class="grow"><p class="muted">رمز الغرفة</p><p class="code">${esc(S.code)}</p></div><div class="qr" aria-label="رمز QR للانضمام">${qr.createSvgTag({ scalable: true, margin: 0 })}</div></div>
     <button class="btn" data-do="share" style="margin-top:14px">أرسل الرابط لأصحابك</button></section>${away()}
     <h2>اللاعبون (${S.players.length})</h2><ul class="plist">${S.players.map((p) => `<li class="${p.on ? '' : 'off'}">${mask(p.av)}${esc(p.name)}${p.id === S.host ? '<small>المضيف</small>' : ''}${eng && p.id !== ME.id ? `<button class="x" data-do="kick" data-id="${esc(p.id)}" aria-label="إخراج ${esc(p.name)}">×</button>` : ''}</li>`).join('')}</ul>
-    ${eng ? `<section class="set"><h3>عدد الجولات</h3>${seg('rounds', [5, 8, 12], '')}</section><section class="set"><h3>وقت كتابة الكذبة</h3>${seg('write', [30, 60, 90], 'ثانية')}</section>
+    ${eng ? `<section class="set"><h3>وقت كتابة الكذبة</h3>${seg('write', TIMES, 'ثانية')}</section>
     <section class="set"><div class="row"><h3 class="grow" style="font-size:21px">الفئات (${S.set.cats.length})</h3><button class="ghost" data-do="all">${S.set.cats.length === Object.keys(CATS).length ? 'إلغاء الكل' : 'اختر الكل'}</button></div><div class="chips">${Object.values(CATS).map((c) => `<button class="chip" data-do="cat" data-id="${c.id}" aria-pressed="${S.set.cats.includes(c.id)}">${c.name}</button>`).join('')}</div></section>
     <button class="btn push" data-do="start" ${S.set.cats.length ? '' : 'disabled'}>${S.players.length < 2 ? 'جرّب وحدك' : 'ابدأ اللعبة'}</button><p class="muted center">أبقِ اللعبة مفتوحة في هاتفك، فهو الذي يدير الغرفة.</p>`
       : `<p class="center push">عدد الجولات: ${S.set.rounds}، وعدد الفئات: ${S.set.cats.length}. ننتظر المضيف ليبدأ.</p>`}`;

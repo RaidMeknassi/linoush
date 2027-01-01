@@ -1,4 +1,6 @@
 /* محرك اللعبة: يعمل في هاتف المضيف فقط، وهو الحَكَم */
+/* القواعد: غيّر الأرقام هنا */
+const ROUNDS = 10, TIMES = [15, 30, 45, 60], PT_TRUTH = 2, PT_FOOL = 1;
 const MAX_PLAYERS = 12, AWAY = 15000;
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -7,7 +9,7 @@ class Engine {
     this.onchange = () => {};
     Object.assign(this, saved || {
       code, hostId, phase: 'lobby', players: {}, order: [], banned: [], used: [], seq: 0, round: 0, turn: 0,
-      set: { rounds: 8, write: 60, cats: Object.keys(CATS) }, end: 0, q: null,
+      set: { rounds: ROUNDS, write: 60, cats: Object.keys(CATS) }, end: 0, q: null,
     });
     this.code = code; this.hostId = hostId;
     this.last = Date.now();
@@ -111,10 +113,10 @@ class Engine {
       const o = this.opts[i], p = this.players[id];
       if (!p) continue;
       o.v.push(id);
-      if (o.ok) { gain[id] = (gain[id] || 0) + 1000 * k; p.right++; }
+      if (o.ok) { gain[id] = (gain[id] || 0) + PT_TRUTH * k; p.right++; }
       else {
         p.duped++;
-        for (const b of o.by) if (this.players[b]) { gain[b] = (gain[b] || 0) + 500 * k; this.players[b].fooled++; }
+        for (const b of o.by) if (this.players[b]) { gain[b] = (gain[b] || 0) + PT_FOOL * k; this.players[b].fooled++; }
       }
     }
     for (const [id, g] of Object.entries(gain)) this.players[id].score += g;
