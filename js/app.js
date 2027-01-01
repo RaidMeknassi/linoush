@@ -2,9 +2,9 @@
 const $ = (s, r = document) => r.querySelector(s), app = $('#app');
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('lin_' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('lin_' + k, JSON.stringify(v)); } catch {} } };
 const tab = new URLSearchParams(location.search).get('as') || ''; /* للتجربة: عدة لاعبين في متصفح واحد */
-const ME = { id: store.get('id' + tab) || Math.random().toString(36).slice(2, 12), name: store.get('name' + tab, ''), av: store.get('av' + tab, 0), dn: store.get('dn' + tab, Math.floor(Math.random() * DANCE_NAMES.length)) };
-if (ME.av < 85) ME.av = 85 + Math.floor(Math.random() * 12);
+const ME = { id: store.get('id' + tab) || Math.random().toString(36).slice(2, 12), name: store.get('name' + tab, ''), av: store.get('av' + tab, 64 + Math.floor(Math.random() * FACES)) };
 store.set('id' + tab, ME.id);
+if (ME.av > 63 + FACES) { ME.av = 64 + Math.floor(Math.random() * FACES); store.set('av' + tab, ME.av); } /* من اختار شخصية 3D سابقًا */
 let net, eng, S = null, my = {}, key = '', deadline = 0, total = 1, lastSeen = 0, room = '', joinedAt = 0, timers = [], lastPhase = '', muted = store.get('mute', false);
 
 /* ---------- صوت ---------- */
@@ -21,7 +21,7 @@ let toastT; function toast(t) { const e = $('#toast'); e.textContent = t; e.clas
 
 /* ---------- الاتصال ---------- */
 const link = () => location.origin + location.pathname + '#' + room;
-const packet = (x) => ({ id: ME.id, name: ME.name, av: ME.av, dn: ME.dn, g: S?.gid, r: S?.round, ...my, out: document.hidden ? 1 : 0, ...x });
+const packet = (x) => ({ id: ME.id, name: ME.name, av: ME.av, g: S?.gid, r: S?.round, ...my, out: document.hidden ? 1 : 0, ...x });
 function push(x) { if (eng) eng.input(packet(x)); else net?.send('h', packet(x)); }
 
 async function enter(code, asHost, saved) {
@@ -126,26 +126,6 @@ const rank = () => { const r = ranked(); return `<ol class="rank">${r.map((p) =>
 
 /* ---------- تثبيت اللعبة على الهاتف ---------- */
 let inst = null;
-/* ---------- المسرح ثلاثي الأبعاد: يُحمَّل عند الحاجة، وإن تعذّر تبقى الصورة ---------- */
-let c3;
-const stageBox = (list) => `<div class="stage" data-stage="${esc(JSON.stringify(list))}">${list.map((p) => mask(85 + p.c)).join('')}</div>`;
-async function mountStage() {
-  const el = $('[data-stage]'); if (!el) return;
-  try { c3 = c3 || import('./chars.min.js?v=3'); const C = await c3; if (el.isConnected) C.stage(el, JSON.parse(el.dataset.stage)); } catch (e) { c3 = null; console.warn('3D', e); }
-}
-const showMe = () => { const el = $('.me [data-stage]'); if (el) { el.dataset.stage = JSON.stringify([{ c: ME.av - 85, d: ME.dn }]); mountStage(); } };
-/* إيقاع رقصة الفائز */
-let band;
-function beatStop() { if (band) { band.stop = 1; try { band.g.disconnect(); } catch {} band = null; } }
-function beatStart() {
-  beatStop(); if (muted) return;
-  try {
-    ac = ac || new (window.AudioContext || webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
-    const g = ac.createGain(), me = band = { g }; g.gain.value = .5; g.connect(ac.destination); const st = 60 / 112 / 2, D = [1, 0, 2, 1, 0, 2, 1, 2], N = [0, 1, 4, 5, 4, 1, 0, -2, 0, 1, 4, 5, 7, 5, 4, 1];
-    const hit = (f, e, t, l, v, ty = 'sine') => { const o = ac.createOscillator(), q = ac.createGain(); o.type = ty; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(e, t + l); q.gain.setValueAtTime(v, t); q.gain.exponentialRampToValueAtTime(.001, t + l); o.connect(q).connect(g); o.start(t); o.stop(t + l); };
-    let i = 0, t = ac.currentTime + .9; const run = () => { if (me.stop || i >= 128) return; while (t < ac.currentTime + .5 && i < 128) { const k = D[i % 8]; if (k === 1) hit(150, 48, t, .22, .9); if (k === 2) hit(520, 260, t, .07, .4, 'triangle'); if (i >= 8) hit(294 * 2 ** (N[(i >> 1) % 16] / 12), 294 * 2 ** (N[(i >> 1) % 16] / 12), t, i % 2 ? .1 : .2, i % 2 ? .07 : .16, 'sawtooth'); i++; t += st; } setTimeout(run, 120); }; run();
-  } catch {}
-}
 const isApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const dlIcon = '<svg viewBox="0 0 40 36" fill="#fff" aria-hidden="true"><path d="M17 1h6v15h8L20 27 9 16h8z"/><path d="M2 20h3.500v11.500h29V20H38v15H2z"/></svg>';
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst = e; });
@@ -155,11 +135,11 @@ const V = {
   home() {
     const h = hashRoom();
     return `<header class="hero"><img class="face" src="logo.webp" width="485" height="560" alt=""><h1>لينوش</h1><p>العب وبيّن روحك: مثقف ولا بغل ولا كذاب</p></header>
-    <section class="card"><div class="me"><button class="avb" data-do="av" aria-label="اختر شخصيتك ورقصتك" aria-expanded="false">${stageBox([{ c: ME.av - 85, d: ME.dn }])}<span>${I.pen}</span></button><label class="grow">اسمك<input class="field" id="name" maxlength="14" autocomplete="nickname" placeholder="مثلًا: رائد" value="${esc(ME.name)}"></label></div><div id="faces" hidden><h3>شخصيتك</h3><div class="faces">${CHAR_NAMES.map((t, i) => `<button data-do="face" data-n="${85 + i}" aria-pressed="${85 + i === ME.av}">${mask(85 + i)}<b>${t}</b></button>`).join('')}</div><h3>رقصة الفوز</h3><div class="chips">${DANCE_NAMES.map((t, i) => `<button class="chip dn" data-do="dance" data-n="${i}" aria-pressed="${i === ME.dn}">${t}</button>`).join('')}</div><p class="muted">الفائز فقط يرقص في النهاية!</p></div></section>
+    <section class="card"><div class="me"><button class="avb" data-do="av" aria-label="اختر وجهك" aria-expanded="false">${mask(ME.av)}<span>${I.pen}</span></button><label class="grow">اسمك<input class="field" id="name" maxlength="14" autocomplete="nickname" placeholder="مثلًا: رائد" value="${esc(ME.name)}"></label></div><div class="faces" id="faces" hidden>${[...Array(FACES)].map((_, i) => 64 + i).concat([0, 9, 18, 27, 36, 45, 54]).map((n) => `<button data-do="face" data-n="${n}" aria-label="وجه ${n}" aria-pressed="${n === ME.av}">${mask(n)}</button>`).join('')}</div></section>
     ${h ? `<button class="btn" data-do="join" data-c="${h}">انضم إلى الغرفة ${h}</button><button class="ghost" data-do="nohash">أنشئ غرفة أخرى</button>`
       : `<button class="btn" data-do="create">أنشئ غرفة جديدة</button><div class="or"><input class="field grow" id="code" inputmode="numeric" maxlength="6" placeholder="رمز الغرفة" aria-label="رمز الغرفة"><button class="btn alt" data-do="joincode">ادخل</button></div>`}
     ${isApp() ? '' : `<button class="dl" data-do="install">${dlIcon}<span>حمّل اللعبة</span></button><p class="card" id="dlhow" hidden></p>`}
-    <ol class="how"><li>يظهر سؤال غريب، فيكتب كل لاعب جوابًا كاذبًا يبدو صحيحًا.</li><li>تختلط الأكاذيب بالجواب الصحيح، وعليك أن تكشفه.</li><li>نقطتان (+2) إن كشفت الحقيقة، ونقطة (+1) عن كل صاحب خدعته.</li></ol><p class="cred">شخصية «الأشقر»: <a href="https://sketchfab.com/3d-models/caracter-b0267b661fda4c1e8f5271ccb4761dc6" target="_blank" rel="noopener">caracter by taeemtasbi</a>، رخصة <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (معدّلة). رقصات مسجّلة: CMU Motion Capture.</p>`;
+    <ol class="how"><li>يظهر سؤال غريب، فيكتب كل لاعب جوابًا كاذبًا يبدو صحيحًا.</li><li>تختلط الأكاذيب بالجواب الصحيح، وعليك أن تكشفه.</li><li>نقطتان (+2) إن كشفت الحقيقة، ونقطة (+1) عن كل صاحب خدعته.</li></ol>`;
   },
   wait() {
     const q = Date.now() - joinedAt > 12000;
@@ -200,7 +180,7 @@ const V = {
   score() { return `${top_()}${away()}<h2 class="center" style="font-size:36px">الترتيب</h2>${rank()}${nextBtn(S.round >= S.set.rounds ? 'النتيجة النهائية' : 'الجولة التالية')}`; },
   end() {
     const r = ranked(), hi = r[0]?.score, lo = r[r.length - 1]?.score, mt = Math.max(0, ...r.map((p) => p.tricks | 0));
-    const title = (c, t, ps, note, d) => ps.length ? `<section class="ttl ${c}" style="--d:${d}s"><p>${t}</p><div class="tf">${c === 'top1' ? stageBox(ps.slice(0, 3).map((p) => ({ c: Math.max(0, p.av - 85), d: p.dn | 0 }))) : ps.slice(0, 4).map((p) => mask(p.av)).join('')}${c === 'top1' ? `<img class="cup" src="trophy.webp" width="232" height="480" alt="كأس الدماغ الذهبي">` : ''}${c === 'dumb' ? `<img class="cup" src="poop.webp" width="249" height="640" alt="جائزة الأغبى">` : ''}</div><h2>${ps.map((p) => esc(p.name)).join(' و')}</h2><small>${note}</small></section>` : '';
+    const title = (c, t, ps, note, d) => ps.length ? `<section class="ttl ${c}" style="--d:${d}s"><p>${t}</p><div class="tf">${ps.slice(0, 4).map((p) => mask(p.av)).join('')}${c === 'top1' ? `<img class="cup" src="trophy.webp" width="232" height="480" alt="كأس الدماغ الذهبي">` : ''}${c === 'dumb' ? `<img class="cup" src="poop.webp" width="249" height="640" alt="جائزة الأغبى">` : ''}</div><h2>${ps.map((p) => esc(p.name)).join(' و')}</h2><small>${note}</small></section>` : '';
     return `${away()}${title('top1', 'المثقف صاحب لقب دكتور الحياة هو...', r.filter((p) => p.score === hi), 'النقاط: ' + (hi | 0), .2)}
     <div class="two">${title('dumb', 'أغبى واحد هو...', lo < hi ? r.filter((p) => p.score === lo) : [], 'النقاط: ' + (lo | 0), 1.6)}${title('liar', 'وأكبر كذاب هو...', mt ? r.filter((p) => (p.tricks | 0) === mt) : [], 'نقاط من الخداع: ' + mt, 3)}</div>${rank()}
     ${eng ? '<button class="btn push" data-do="again">لعبة جديدة</button>' : '<p class="center push">ننتظر المضيف ليبدأ لعبة جديدة.</p>'}<button class="ghost" data-do="home">خروج</button>`;
@@ -222,7 +202,6 @@ function render(force) {
   const y = scrollY;
   const draft = $('#ans'); if (draft) my.draft = draft.value;
   app.innerHTML = V[scr](); app.classList.toggle('enter', fresh && scr !== 'reveal');
-  mountStage(); if (scr !== 'end') beatStop(); else if (fresh || muted) muted ? beatStop() : beatStart();
   if (fresh) {
     scrollTo(0, 0);
     if (scr === 'write') { beep(SFX.go); if (matchMedia('(hover:hover)').matches) $('#ans')?.focus(); }
@@ -239,9 +218,8 @@ function confetti() { for (let i = 0; i < 50; i++) { const e = document.createEl
 const hashRoom = () => (latinDigits(location.hash).match(/^#(\d{6})$/) || [])[1] || '';
 function named() { const n = $('#name').value.trim(); if (!n) { toast('اكتب اسمك أولًا'); $('#name').focus(); return false; } ME.name = n.slice(0, 14); store.set('name' + tab, ME.name); store.set('av' + tab, ME.av); return true; }
 const DO = {
-  av() { const g = $('#faces'); g.hidden = !g.hidden; $('.avb').setAttribute('aria-expanded', !g.hidden); $('.me').classList.toggle('open', !g.hidden); },
-  face(b) { ME.av = +b.dataset.n; store.set('av' + tab, ME.av); app.querySelectorAll('.faces button').forEach((x) => x.setAttribute('aria-pressed', x === b)); showMe(); },
-  dance(b) { ME.dn = +b.dataset.n; store.set('dn' + tab, ME.dn); app.querySelectorAll('.dn').forEach((x) => x.setAttribute('aria-pressed', x === b)); showMe(); },
+  av() { const g = $('#faces'); g.hidden = !g.hidden; $('.avb').setAttribute('aria-expanded', !g.hidden); },
+  face(b) { ME.av = +b.dataset.n; store.set('av' + tab, ME.av); $('.avb .mask').outerHTML = mask(ME.av); $('#faces').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); },
   create() { if (named()) enter(String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000), true); },
   join(b) { if (named()) enter(b.dataset.c, false); },
   joincode() { const c = latinDigits($('#code').value).replace(/\D/g, ''); if (c.length !== 6) return toast('الرمز من 6 أرقام'); if (named()) enter(c, false); },
