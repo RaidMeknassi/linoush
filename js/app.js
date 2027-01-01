@@ -150,7 +150,7 @@ const V = {
   },
   reveal() {
     const lies = S.opts.filter((o) => !o.ok && o.v.length), t = S.opts.find((o) => o.ok), step = 2.4, d = .6 + lies.length * step, g = S.gain[ME.id];
-    return `${top_()}${away()}${qcard(1)}${lies.map((o, i) => `<div class="rv" style="--d:${.6 + i * step}s"><b>${esc(o.t)}</b>${faces(o.v)}<p class="by" style="margin-top:8px">${o.by.length ? 'كذبة من: ' + o.by.map((x) => esc(P(x)?.name || '؟')).join('، ') : 'هذه كذبة لينوش نفسها!'}</p></div>`).join('')}
+    return `${top_()}${away()}${qcard(1)}${lies.map((o, i) => `<div class="rv" style="--d:${.6 + i * step}s"><b>${esc(o.t)}</b>${faces(o.v)}<p class="by" style="margin-top:8px">${o.by.length ? 'حشهالك ' + o.by.map((x) => esc(P(x)?.name || '؟')).join('، ') : 'حشهالك لينوش'}</p></div>`).join('')}
     <div class="rv true" style="--d:${d}s"><p>الحقيقة</p><b>${esc(t.t)}</b>${t.v.length ? faces(t.v) : '<p>لم يكشفها أحد!</p>'}</div><p class="gain" style="--d:${d + .9}s">${g ? '+' + (g | 0) : 'لا نقاط هذه المرة'}</p>${hostBtn('التالي')}`;
   },
   score() { return `${top_()}${away()}<h2 class="center" style="font-size:36px">الترتيب</h2>${rank()}${hostBtn('الجولة التالية')}`; },
