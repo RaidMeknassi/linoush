@@ -193,13 +193,13 @@ const V = {
   write() {
     const done = S.done.includes(ME.id), rej = S.rej?.[ME.id] !== undefined && S.rej[ME.id] === my.n;
     return `${top_()}${away()}${qcard()}${done || (my.ans && !rej) ? locked('أُرسلت كذبتك', 'جوابك مخفي، فلا تقلق ممن يجلس بجانبك. ننتظر بقية الكذّابين...')
-      : `<form class="opts" id="lie">${rej ? '<p class="err">هذا هو الجواب الصحيح! لا تفضحه، واكتب كذبة بدلًا منه.</p>' : ''}<input class="field" id="ans" maxlength="40" autocomplete="off" enterkeyhint="send" placeholder="اكتب جوابًا كاذبًا مقنعًا" aria-label="كذبتك" value="${rej ? '' : esc(my.draft || '')}"><button class="btn">أرسل الكذبة</button></form>`}${hostBtn('تخطَّ الانتظار')}`;
+      : `<form class="opts" id="lie">${rej ? '<p class="err">هذا هو الجواب الصحيح! لا تفضحه، واكتب كذبة بدلًا منه.</p>' : ''}<input class="field" id="ans" maxlength="40" autocomplete="off" enterkeyhint="send" placeholder="اكتب جوابًا كاذبًا مقنعًا" aria-label="كذبتك" value="${rej ? '' : esc(my.draft || '')}"><button class="btn">أرسل الكذبة</button></form>`}`;
   },
   /* لا شيء هنا يكشف كذبتك أو اختيارك لمن ينظر إلى شاشتك */
   vote() {
     const done = my.vote !== undefined || S.done.includes(ME.id), all = S.players.filter((p) => p.on).every((p) => S.done.includes(p.id));
     return `${top_()}${away()}${qcard(1)}${done ? locked('سُجّل اختيارك', all ? 'أجاب الجميع! تظهر الأجوبة عند انتهاء الوقت.' : 'اختيارك مخفي حتى ينتهي الوقت.')
-      : `<h2 class="center">أين الحقيقة؟</h2><div class="opts">${S.opts.map((t, i) => `<button class="opt" data-do="vote" data-i="${i}">${esc(t)}</button>`).join('')}</div>`}${hostBtn(all ? 'اكشف الأجوبة الآن' : 'تخطَّ الانتظار')}`;
+      : `<h2 class="center">أين الحقيقة؟</h2><div class="opts">${S.opts.map((t, i) => `<button class="opt" data-do="vote" data-i="${i}">${esc(t)}</button>`).join('')}</div>`}${all ? hostBtn('اكشف الأجوبة الآن') : ''}`;
   },
   reveal() {
     const { lies, at, end } = plan(), t = S.opts.find((o) => o.ok), g = S.gain[ME.id], none = S.players.filter((p) => !S.opts.some((o) => o.by.includes(p.id)));
