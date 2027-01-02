@@ -134,3 +134,5 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 #out{border:0;padding:0;margin:auto;background:none;width:min(92vw,360px);color:var(--ink)}#out::backdrop{background:#000a}#out h2{font-size:30px}#out p{margin:6px 0 18px}#out .ghost{width:100%;margin-top:16px;color:#fff;background:#B3261E}.out{padding:8px 12px;min-height:44px;font-size:15px;flex:none}
 
 .fmt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:14px;color:var(--soft)}.fmt b{background:#F1DFB8;color:var(--ink);border-radius:10px;padding:4px 10px;font-size:15px}
+
+.tag.rnd{background:#F1DFB8;color:var(--ink);margin-inline-start:8px}

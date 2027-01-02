@@ -112,7 +112,7 @@ const I = {
 const btnSnd = () => `<button class="icon" data-do="mute" aria-label="${muted ? 'تشغيل الصوت' : 'كتم الصوت'}">${I.snd()}</button>`;
 const top_ = () => `<div class="top"><button class="ghost out" data-do="home">خروج</button><span>${S.round}/${S.set.rounds}</span>${S.end ? '<div class="bar"><i></i></div><span class="sec"></span>' : '<span class="grow"></span>'}${btnSnd()}</div>${strip()}`;
 const away = () => eng ? '' : '<p class="away" id="away" hidden>ننتظر هاتف المضيف... اطلب منه أن يفتح اللعبة.</p>';
-const qcard = (sm) => { const c = CATS[S.q.c] || { name: '', color: '#333' }; return `<section class="card qcard ${sm ? 'small' : ''}"><span class="tag" style="background:${c.color}">${c.name}</span><h2>${esc(S.q.t)}</h2>${Array.isArray(S.q.h) ? `<p class="fmt"><span>شكل الجواب:</span>${S.q.h.map((x) => `<b>${esc(x)}</b>`).join('')}</p>` : ''}${photo(S.phase === 'reveal')}</section>`; };
+const qcard = (sm) => { const c = CATS[S.q.c] || { name: '', color: '#333' }; return `<section class="card qcard ${sm ? 'small' : ''}"><span class="tag" style="background:${c.color}">${c.name}</span>${S.q.rnd ? '<span class="tag rnd">فئة عشوائية</span>' : ''}<h2>${esc(S.q.t)}</h2>${Array.isArray(S.q.h) ? `<p class="fmt"><span>شكل الجواب:</span>${S.q.h.map((x) => `<b>${esc(x)}</b>`).join('')}</p>` : ''}${photo(S.phase === 'reveal')}</section>`; };
 /* صور حقيقية: الأعلام محفوظة هنا، والباقي من ويكيميديا كومنز */
 const imgUrl = (k) => k.startsWith('flag:') ? 'flags/' + k.slice(5) + '.svg' : photoUrl(k);
 const photo = (rv) => { const k = S.q.im; if (!k || !IMGS.has(k)) return ''; const f = k.startsWith('flag:'); return `<figure class="ph ${f ? 'fl' : ''}"><img src="${esc(imgUrl(k))}" alt="صورة السؤال" referrerpolicy="no-referrer">${rv && !f ? `<figcaption><a href="https://commons.wikimedia.org/wiki/File:${esc(encodeURIComponent(k))}" target="_blank" rel="noopener">مصدر الصورة وصاحبها: ويكيميديا كومنز</a></figcaption>` : ''}</figure>`; };
@@ -157,7 +157,11 @@ const locked = (t, n) => `<section class="card center lock"><svg viewBox="0 0 48
 /* ترتيب الكشف: كل الأكاذيب المكتوبة (من لم يصدّقها أحد أولًا)، ثم الجواب الصحيح في الأخير دائمًا */
 function plan() { const lies = S.opts.filter((o) => !o.ok && (o.by.length || o.v.length)).sort((a, b) => a.v.length - b.v.length), at = []; let t = .6; for (const o of lies) { at.push(t); t += o.v.length ? 2.6 : 1.5; } return { lies, at, end: t }; }
 /* يخبر المضيف كم مرة يختار كل لاعب */
-const fairNote = () => { const n = eng.here().length; if (n < 2) return ''; const r = eng.fair(n), k = r / n; return `<p class="center muted">${r === S.set.rounds ? '' : `ستلعبون ${r} جولات ليتساوى الجميع. `}كل لاعب يختار الفئة ${k === 1 ? 'مرة واحدة' : k === 2 ? 'مرتين' : k + (k < 11 ? ' مرات' : ' مرة')}.</p>`; };
+const fairNote = () => {
+  const n = eng.here().length, r = S.set.rounds; if (n < 2) return '';
+  const k = Math.floor(r / n), x = r % n; if (!k) return '<p class="center muted">الجولات أقل من اللاعبين، فلن يختار الجميع الفئة.</p>';
+  return `<p class="center muted">كل لاعب يختار الفئة ${k === 1 ? 'مرة واحدة' : k === 2 ? 'مرتين' : k + (k < 11 ? ' مرات' : ' مرة')}${x ? `، و${x === 1 ? 'آخر جولة فئتها عشوائية' : x === 2 ? 'آخر جولتين فئتهما عشوائية' : `آخر ${x} ${x < 11 ? 'جولات' : 'جولة'} فئتها عشوائية`}` : ''}.</p>`;
+};
 const V = {
   home() {
     const h = hashRoom();
