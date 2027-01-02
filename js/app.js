@@ -55,7 +55,7 @@ async function enter(code, asHost, saved) {
     timers.push(setInterval(() => eng.tick(), 300), setInterval(() => { push(); net.send('p', eng.view()); }, 3000));
   } else { render(); timers.push(setInterval(push, 3000)); }
   net.onstatus = (up) => { if (up) { asHost ? net.send('p', eng.view()) : push(); } };
-  await net.open(code, asHost ? 'h' : 'p', (m) => { if (picMsg(m)) return; if (asHost) { if (m.seen) return eng.learn(String(m.id), m.seen); if (m.id !== ME.id) eng.input(m); } else got(m); });
+  await net.open(code, asHost ? 'h' : 'p', (m) => { if (picMsg(m)) return; if (asHost) { if (m.seen) return eng.learn(String(m.id), m.seen); if (m.id !== ME.id) eng.input(m); } else if (m.over && m.code === room) goHome('أنهى المضيف اللعبة'); else got(m); });
   timers.push(setInterval(clock, 250));
   try { wake = await navigator.wakeLock?.request('screen'); } catch {}
 }
@@ -64,8 +64,8 @@ let wake;
 const risky = () => S && (S.phase === 'write' || (S.phase === 'vote' && my.vote === undefined && !S.done?.includes(ME.id)));
 document.addEventListener('visibilitychange', () => { if (document.hidden && room && S) { if (risky()) my.cheat = 1; push(); } });
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && room) { push(); try { wake = await navigator.wakeLock?.request('screen'); } catch {} } });
-function leave() {
-  if (net) { const n = net; if (!eng) n.send('h', packet({ bye: 1 })); setTimeout(() => n.close(), 400); }
+function leave(over) {
+  if (net) { const n = net; if (!eng) n.send('h', packet({ bye: 1 })); else if (over) n.send('p', { over: 1, code: room }); setTimeout(() => n.close(), 400); }
   timers.forEach(clearInterval); timers = []; $('#edge').classList.remove('on'); net = eng = null; S = null; room = ''; wake?.release?.();
 }
 
@@ -110,7 +110,7 @@ const I = {
   re: '<svg class="re" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>',
 };
 const btnSnd = () => `<button class="icon" data-do="mute" aria-label="${muted ? 'تشغيل الصوت' : 'كتم الصوت'}">${I.snd()}</button>`;
-const top_ = () => `<div class="top"><span>${S.round}/${S.set.rounds}</span>${S.end ? '<div class="bar"><i></i></div><span class="sec"></span>' : '<span class="grow"></span>'}${btnSnd()}</div>${strip()}`;
+const top_ = () => `<div class="top"><button class="ghost out" data-do="home">خروج</button><span>${S.round}/${S.set.rounds}</span>${S.end ? '<div class="bar"><i></i></div><span class="sec"></span>' : '<span class="grow"></span>'}${btnSnd()}</div>${strip()}`;
 const away = () => eng ? '' : '<p class="away" id="away" hidden>ننتظر هاتف المضيف... اطلب منه أن يفتح اللعبة.</p>';
 const qcard = (sm) => { const c = CATS[S.q.c] || { name: '', color: '#333' }; return `${S.mult > 1 ? '<p class="dbl">الجولة الأخيرة: النقاط مضاعفة!</p>' : ''}<section class="card qcard ${sm ? 'small' : ''}"><span class="tag" style="background:${c.color}">${c.name}</span><h2>${esc(S.q.t)}</h2>${photo(S.phase === 'reveal')}</section>`; };
 /* صور حقيقية: الأعلام محفوظة هنا، والباقي من ويكيميديا كومنز */
@@ -248,6 +248,13 @@ function confetti() { for (let i = 0; i < 50; i++) { const e = document.createEl
 /* ---------- الأزرار ---------- */
 const hashRoom = () => (latinDigits(location.hash).match(/^#(\d{4}|\d{6})$/) || [])[1] || '';
 function named() { const n = $('#name').value.trim(); if (!n) { toast('اكتب اسمك أولًا'); $('#name').focus(); return false; } ME.name = n.slice(0, 14); store.set('name' + tab, ME.name); store.set('av' + tab, ME.av); return true; }
+function goHome(msg) { if (eng) store.set('host', null); leave(1); $('#out').close(); $('#prof').close(); history.replaceState(null, '', location.pathname + location.search); render(true); if (msg) toast(msg); }
+function askOut() {
+  const many = S.players.length > 1, t = eng ? (many ? 'أنت المضيف، فإذا خرجت تنتهي اللعبة للجميع.' : 'ستنتهي هذه اللعبة.') : `يكمل الباقون بدونك. نقاطك محفوظة، ويمكنك العودة بالرمز ${esc(room)}.`;
+  $('#out').innerHTML = `<div class="pf"><h2>هل تخرج من اللعبة؟</h2><p>${t}</p><button class="btn" data-x="0" autofocus>أكمل اللعب</button><button class="ghost" data-x="1">نعم، اخرج</button></div>`;
+  if (!$('#out').open) $('#out').showModal();
+}
+$('#out').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b?.dataset.x === '1') goHome(); else if (b || e.target.id === 'out') $('#out').close(); });
 const DO = {
   av() { const g = $('#faces'); g.hidden = !g.hidden; $('.avb').setAttribute('aria-expanded', !g.hidden); },
   face(b) { ME.av = isPic(b.dataset.n) ? b.dataset.n : +b.dataset.n; store.set('av' + tab, ME.av); $('.avb .mask').outerHTML = mask(ME.av); app.querySelectorAll('[data-do=face]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.n === String(ME.av))); },
@@ -259,7 +266,7 @@ const DO = {
   join(b) { if (named()) enter(b.dataset.c, false); },
   joincode() { const c = latinDigits($('#code').value).replace(/\D/g, ''); if (c.length !== 4) return toast('الرمز من 4 أرقام'); if (named()) enter(c, false); },
   nohash() { ME.name = $('#name').value; history.replaceState(null, '', location.pathname + location.search); render(true); },
-  home() { if (eng && S?.players.length > 1 && !confirm('إذا خرجت تنتهي الغرفة للجميع. هل تخرج؟')) return; if (eng) store.set('host', null); leave(); history.replaceState(null, '', location.pathname + location.search); render(true); },
+  home() { const mid = S && !['lobby', 'end'].includes(S.phase); if (mid || (eng && S?.players.length > 1)) askOut(); else goHome(); },
   async install() {
     if (inst) { const e = inst; inst = null; e.prompt(); await e.userChoice; return; }
     const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), h = $('#dlhow');

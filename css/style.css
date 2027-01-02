@@ -130,3 +130,5 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .conf{position:fixed;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall linear both;pointer-events:none}@keyframes fall{to{transform:translateY(110vh) rotate(700deg)}}
 @media(max-height:620px){.hero .face{width:120px}.hero h1{font-size:60px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}.conf{display:none}#edge.on{animation:none!important;opacity:.8}}
+
+#out{border:0;padding:0;margin:auto;background:none;width:min(92vw,360px);color:var(--ink)}#out::backdrop{background:#000a}#out h2{font-size:30px}#out p{margin:6px 0 18px}#out .ghost{width:100%;margin-top:16px;color:#fff;background:#B3261E}.out{padding:8px 12px;min-height:44px;font-size:15px;flex:none}
