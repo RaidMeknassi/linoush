@@ -112,7 +112,7 @@ const I = {
 const btnSnd = () => `<button class="icon" data-do="mute" aria-label="${muted ? 'تشغيل الصوت' : 'كتم الصوت'}">${I.snd()}</button>`;
 const top_ = () => `<div class="top"><button class="ghost out" data-do="home">خروج</button><span>${S.round}/${S.set.rounds}</span>${S.end ? '<div class="bar"><i></i></div><span class="sec"></span>' : '<span class="grow"></span>'}${btnSnd()}</div>${strip()}`;
 const away = () => eng ? '' : '<p class="away" id="away" hidden>ننتظر هاتف المضيف... اطلب منه أن يفتح اللعبة.</p>';
-const qcard = (sm) => { const c = CATS[S.q.c] || { name: '', color: '#333' }; return `<section class="card qcard ${sm ? 'small' : ''}"><span class="tag" style="background:${c.color}">${c.name}</span>${S.q.rnd ? '<span class="tag rnd">فئة عشوائية</span>' : ''}<h2>${esc(S.q.t)}</h2>${Array.isArray(S.q.h) ? `<p class="fmt"><span>شكل الجواب:</span>${S.q.h.map((x) => `<b>${esc(x)}</b>`).join('')}</p>` : ''}${photo(S.phase === 'reveal')}</section>`; };
+const qcard = (sm) => { const c = CATS[S.q.c] || { name: '', color: '#333' }; return `<section class="card qcard ${sm ? 'small' : ''}"><span class="tag" style="background:${c.color}">${c.name}</span><h2>${esc(S.q.t)}</h2>${Array.isArray(S.q.h) ? `<p class="fmt"><span>شكل الجواب:</span>${S.q.h.map((x) => `<b>${esc(x)}</b>`).join('')}</p>` : ''}${photo(S.phase === 'reveal')}</section>`; };
 /* صور حقيقية: الأعلام محفوظة هنا، والباقي من ويكيميديا كومنز */
 const imgUrl = (k) => k.startsWith('flag:') ? 'flags/' + k.slice(5) + '.svg' : photoUrl(k);
 const photo = (rv) => { const k = S.q.im; if (!k || !IMGS.has(k)) return ''; const f = k.startsWith('flag:'); return `<figure class="ph ${f ? 'fl' : ''}"><img src="${esc(imgUrl(k))}" alt="صورة السؤال" referrerpolicy="no-referrer">${rv && !f ? `<figcaption><a href="https://commons.wikimedia.org/wiki/File:${esc(encodeURIComponent(k))}" target="_blank" rel="noopener">مصدر الصورة وصاحبها: ويكيميديا كومنز</a></figcaption>` : ''}</figure>`; };
@@ -156,12 +156,6 @@ const mineHtml = () => mine.map((p) => `<span class="mp"><button data-do="face" 
 const locked = (t, n) => `<section class="card center lock"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 22v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#21180F" stroke-width="5" stroke-linecap="round"/><rect x="8" y="21" width="32" height="23" rx="7" fill="#F7B733"/><circle cx="24" cy="32" r="4" fill="#21180F"/></svg><h2>${t}</h2><p class="muted">${n}</p></section>`;
 /* ترتيب الكشف: كل الأكاذيب المكتوبة (من لم يصدّقها أحد أولًا)، ثم الجواب الصحيح في الأخير دائمًا */
 function plan() { const lies = S.opts.filter((o) => !o.ok && (o.by.length || o.v.length)).sort((a, b) => a.v.length - b.v.length), at = []; let t = .6; for (const o of lies) { at.push(t); t += o.v.length ? 2.6 : 1.5; } return { lies, at, end: t }; }
-/* يخبر المضيف كم مرة يختار كل لاعب */
-const fairNote = () => {
-  const n = eng.here().length, r = S.set.rounds; if (n < 2) return '';
-  const k = Math.floor(r / n), x = r % n; if (!k) return '<p class="center muted">الجولات أقل من اللاعبين، فلن يختار الجميع الفئة.</p>';
-  return `<p class="center muted">كل لاعب يختار الفئة ${k === 1 ? 'مرة واحدة' : k === 2 ? 'مرتين' : k + (k < 11 ? ' مرات' : ' مرة')}${x ? `، و${x === 1 ? 'آخر جولة فئتها عشوائية' : x === 2 ? 'آخر جولتين فئتهما عشوائية' : `آخر ${x} ${x < 11 ? 'جولات' : 'جولة'} فئتها عشوائية`}` : ''}.</p>`;
-};
 const V = {
   home() {
     const h = hashRoom();
@@ -184,7 +178,7 @@ const V = {
     <section class="card"><div class="row"><div class="grow"><p class="muted">رمز الغرفة</p><p class="code">${esc(S.code)}</p></div><button class="qr" data-do="bigqr" aria-label="كبّر رمز QR">${qr.createSvgTag({ scalable: true, margin: 0 })}</button></div><p class="muted" style="margin-top:8px">اضغط على المربع لتكبيره</p>
     <button class="btn" data-do="share" style="margin-top:14px">أرسل الرابط لأصحابك</button></section>${away()}
     <h2>اللاعبون (${S.players.length})</h2><ul class="plist">${S.players.map((p) => `<li class="${p.on ? '' : 'off'}">${mask(p.av)}${esc(p.name)}${p.id === S.host ? '<small>المضيف</small>' : ''}${eng && p.id !== ME.id ? `<button class="x" data-do="kick" data-id="${esc(p.id)}" aria-label="إخراج ${esc(p.name)}">×</button>` : ''}</li>`).join('')}</ul>
-    ${eng ? `${slide('rounds', 'عدد الجولات', '')}${fairNote()}${slide('write', 'وقت كتابة الكذبة', 'ثانية')}
+    ${eng ? `${slide('rounds', 'عدد الجولات', '')}${slide('write', 'وقت كتابة الكذبة', 'ثانية')}
     <section class="set"><div class="row"><h3 class="grow" style="font-size:21px">الفئات (${S.set.cats.length})</h3><button class="ghost" data-do="all">${S.set.cats.length === Object.keys(CATS).length ? 'إلغاء الكل' : 'اختر الكل'}</button></div><div class="chips">${Object.values(CATS).map((c) => `<button class="chip" data-do="cat" data-id="${c.id}" aria-pressed="${S.set.cats.includes(c.id)}">${c.name}</button>`).join('')}</div></section>
     <p class="center" id="qleft">أسئلة لم تلعبوها بعد: ${S.set.cats.length ? eng.left() : 0}</p><button class="btn push" data-do="start" ${S.set.cats.length ? '' : 'disabled'}>${S.players.length < 2 ? 'جرّب وحدك' : 'ابدأ اللعبة'}</button><p class="muted center">أبقِ اللعبة مفتوحة في هاتفك، فهو الذي يدير الغرفة.</p>`
       : `<p class="center push">عدد الجولات: ${S.set.rounds}، وعدد الفئات: ${S.set.cats.length}. ننتظر المضيف ليبدأ.</p>`}`;

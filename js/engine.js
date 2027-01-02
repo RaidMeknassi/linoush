@@ -26,7 +26,7 @@ class Engine {
     let p = this.players[m.id], ch = false;
     if (!p) {
       if (m.bye || this.order.length >= MAX_PLAYERS) return;
-      p = this.players[m.id] = { id: m.id, name: '', av: 0, score: 0, fooled: 0, tricks: 0, right: 0, duped: 0, cheats: 0, chR: 0, picks: Math.min(...this.order.map((i) => this.players[i]?.picks || 0), 999) % 999 };
+      p = this.players[m.id] = { id: m.id, name: '', av: 0, score: 0, fooled: 0, tricks: 0, right: 0, duped: 0, cheats: 0, chR: 0 };
       this.order.push(m.id); ch = true;
     }
     const wasAway = Date.now() - (p.seen || 0) > AWAY;
@@ -77,7 +77,6 @@ class Engine {
     this.gid = Math.random().toString(36).slice(2, 8);
     for (const p of Object.values(this.players)) Object.assign(p, { score: 0, fooled: 0, tricks: 0, right: 0, duped: 0, cheats: 0, chR: 0 });
     this.said = []; this.round = 0; const here = this.here();
-    for (const p of Object.values(this.players)) p.picks = 0;
     this.lastPick = here[Math.floor(Math.random() * here.length)];
     this.next();
   }
@@ -87,24 +86,16 @@ class Engine {
   left() { const qs = QUESTIONS.filter((q) => this.set.cats.includes(q.c)), m = Math.min(...qs.map((q) => this.times(q))); return qs.filter((q) => this.times(q) === m).length; }
   /* ذاكرة كل لاعب: ما رآه أي واحد منكم يُحسب للجميع */
   learn(id, seen) { const p = this.players[id]; if (!p || !seen || typeof seen !== 'object') return; for (const k of Object.keys(seen).slice(0, 2000)) { const n = seen[k] | 0; if (Object.hasOwn(QKEY, k) && n > 0 && n < 1000) this.cnt[k] = Math.max(this.cnt[k] || 0, n); } p.sn = 1; this.changed(); }
-  /* عدد الجولات يبقى كما اختاره المضيف. إن لم يُقسم على اللاعبين، فالجولات الزائدة في الأخير فئتها عشوائية،
-     فيختار كل لاعب العدد نفسه من المرات */
-  bonus(round) {
-    const ids = this.here(), c = ids.map((id) => this.players[id].picks || 0);
-    return ids.length > 1 && c[0] > 0 && c.every((x) => x === c[0]) && this.set.rounds - round + 1 < ids.length;
-  }
-  /* الدور بالترتيب: الأقل اختيارًا أولًا، ثم من يلي آخر من اختار */
+  /* الدور بالترتيب: اللاعب الذي يلي آخر من اختار، ونتخطى من هو غير متصل */
   nextPicker(skip) {
-    let ids = this.here().filter((id) => id !== skip); if (!ids.length) ids = [this.hostId];
-    const m = Math.min(...ids.map((id) => this.players[id].picks || 0)), n = this.order.length, from = this.order.indexOf(this.lastPick);
-    for (let i = 1; i <= n; i++) { const id = this.order[(from + i + n) % n]; if (ids.includes(id) && (this.players[id].picks || 0) === m) return id; }
-    return ids[0];
+    const ids = this.here().filter((id) => id !== skip), n = this.order.length, from = this.order.indexOf(this.lastPick);
+    for (let i = 1; i <= n; i++) { const id = this.order[(from + i) % n]; if (ids.includes(id)) return id; }
+    return this.hostId;
   }
   next() {
     if (this.round >= this.set.rounds) return this.go('end');
-    this.round++; this.rnd = this.bonus(this.round);
-    if (this.rnd) { this.picker = ''; this.choices = []; return this.ask(shuffle(this.freshCats())[0]); }
-    this.picker = this.nextPicker(); this.players[this.picker].picks++; this.lastPick = this.picker;
+    this.round++;
+    this.picker = this.lastPick = this.nextPicker();
     this.choices = shuffle(this.freshCats()).slice(0, 4);
     if (this.choices.length === 1) return this.ask(this.choices[0]);
     this.go('pick');
@@ -162,8 +153,7 @@ class Engine {
     if (gap > 4000) { if (this.end) this.end += gap; for (const p of Object.values(this.players)) p.seen += gap; this.changed(); return; }
     /* من عليه الدور خرج تمامًا: ينتقل الدور إلى التالي */
     if (this.phase === 'pick' && !this.here().includes(this.picker)) {
-      const gone = this.players[this.picker]; if (gone) gone.picks = Math.max(0, gone.picks - 1); /* لم يختر، فلا يُحسب عليه */
-      this.picker = this.nextPicker(this.picker); this.players[this.picker].picks++; this.lastPick = this.picker; return this.changed();
+      this.picker = this.lastPick = this.nextPicker(this.picker); return this.changed();
     }
     if (!this.end) return;
     if (t >= this.end) this.skip(); else this.check();
@@ -176,8 +166,8 @@ class Engine {
       left: this.end ? Math.max(0, this.end - Date.now()) : 0,
       players: this.order.map((id) => { const p = this.players[id]; return { id, name: p.name, av: p.av, sn: p.sn | 0, score: p.score, fooled: p.fooled, tricks: p.tricks | 0, right: p.right, duped: p.duped, out: !!p.out, ch: !!this.round && p.chR === this.round, cheats: p.cheats | 0, on: here.includes(id) }; }),
     };
-    if (P === 'pick') Object.assign(v, { picker: this.picker, choices: this.choices, after: this.round < this.set.rounds && this.here().length > 1 && !this.bonus(this.round + 1) ? this.nextPicker() : '' });
-    if (['write', 'vote', 'reveal'].includes(P)) v.q = { rnd: this.rnd ? 1 : 0, k: this.q.k, n: this.cnt[this.q.k] | 0, t: this.q.q, c: this.q.c, ...(P === 'write' ? shape(this.q.a) : {}), im: this.q.late && P !== 'reveal' ? '' : this.q.img };
+    if (P === 'pick') Object.assign(v, { picker: this.picker, choices: this.choices, after: this.round < this.set.rounds && this.here().length > 1 ? this.nextPicker() : '' });
+    if (['write', 'vote', 'reveal'].includes(P)) v.q = { k: this.q.k, n: this.cnt[this.q.k] | 0, t: this.q.q, c: this.q.c, ...(P === 'write' ? shape(this.q.a) : {}), im: this.q.late && P !== 'reveal' ? '' : this.q.img };
     if (P === 'write') Object.assign(v, { done: Object.keys(this.ans), rej: this.rej });
     if (P === 'vote') Object.assign(v, { done: Object.keys(this.votes), liars: Object.keys(this.ans), opts: this.opts.map((o) => o.t) });
     if (P === 'reveal') Object.assign(v, { opts: this.opts, gain: this.gain });
