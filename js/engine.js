@@ -19,7 +19,6 @@ class Engine {
   }
   save() { const { onchange, last, ...d } = this; return d; }
   here() { const t = Date.now(); return this.order.filter((id) => id === this.hostId || t - this.players[id].seen < AWAY); }
-  mult() { return this.round === this.set.rounds ? 2 : 1; }
 
   /* رسالة من لاعب: تحمل دائمًا حالته الكاملة، فلا يضر ضياع بعضها */
   input(m) {
@@ -128,16 +127,16 @@ class Engine {
     this.go('vote', 30 + Math.max(0, o.length - 5) * 3);
   }
   toReveal() {
-    const gain = {}, k = this.mult();
+    const gain = {}; /* +2 لمن اختار الجواب الصحيح، و+1 لصاحب الكذبة عن كل لاعب اختارها، في كل الجولات */
     this.opts.forEach((o) => { o.v = []; });
     for (const [id, i] of Object.entries(this.votes)) {
       const o = this.opts[i], p = this.players[id];
       if (!p) continue;
       o.v.push(id);
-      if (o.ok) { gain[id] = (gain[id] || 0) + PT_TRUTH * k; p.right++; }
+      if (o.ok) { gain[id] = (gain[id] || 0) + PT_TRUTH; p.right++; }
       else {
         p.duped++;
-        for (const b of o.by) if (this.players[b]) { gain[b] = (gain[b] || 0) + PT_FOOL * k; this.players[b].fooled++; this.players[b].tricks = (this.players[b].tricks || 0) + PT_FOOL * k; }
+        for (const b of o.by) if (this.players[b]) { gain[b] = (gain[b] || 0) + PT_FOOL; this.players[b].fooled++; this.players[b].tricks = (this.players[b].tricks || 0) + PT_FOOL; }
       }
     }
     for (const [id, g] of Object.entries(gain)) this.players[id].score += g;
@@ -169,7 +168,7 @@ class Engine {
     const here = this.here(), P = this.phase;
     const v = {
       code: this.code, host: this.hostId, seq: this.seq, gid: this.gid, phase: P, round: this.round, set: this.set,
-      left: this.end ? Math.max(0, this.end - Date.now()) : 0, mult: this.mult(),
+      left: this.end ? Math.max(0, this.end - Date.now()) : 0,
       players: this.order.map((id) => { const p = this.players[id]; return { id, name: p.name, av: p.av, sn: p.sn | 0, score: p.score, fooled: p.fooled, tricks: p.tricks | 0, right: p.right, duped: p.duped, out: !!p.out, ch: !!this.round && p.chR === this.round, cheats: p.cheats | 0, on: here.includes(id) }; }),
     };
     if (P === 'pick') Object.assign(v, { picker: this.picker, choices: this.choices, after: this.round < this.set.rounds && this.here().length > 1 ? this.nextPicker() : '' });

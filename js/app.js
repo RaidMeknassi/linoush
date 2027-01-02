@@ -112,7 +112,7 @@ const I = {
 const btnSnd = () => `<button class="icon" data-do="mute" aria-label="${muted ? 'تشغيل الصوت' : 'كتم الصوت'}">${I.snd()}</button>`;
 const top_ = () => `<div class="top"><button class="ghost out" data-do="home">خروج</button><span>${S.round}/${S.set.rounds}</span>${S.end ? '<div class="bar"><i></i></div><span class="sec"></span>' : '<span class="grow"></span>'}${btnSnd()}</div>${strip()}`;
 const away = () => eng ? '' : '<p class="away" id="away" hidden>ننتظر هاتف المضيف... اطلب منه أن يفتح اللعبة.</p>';
-const qcard = (sm) => { const c = CATS[S.q.c] || { name: '', color: '#333' }; return `${S.mult > 1 ? '<p class="dbl">الجولة الأخيرة: النقاط مضاعفة!</p>' : ''}<section class="card qcard ${sm ? 'small' : ''}"><span class="tag" style="background:${c.color}">${c.name}</span><h2>${esc(S.q.t)}</h2>${Array.isArray(S.q.h) ? `<p class="fmt"><span>شكل الجواب:</span>${S.q.h.map((x) => `<b>${esc(x)}</b>`).join('')}</p>` : ''}${photo(S.phase === 'reveal')}</section>`; };
+const qcard = (sm) => { const c = CATS[S.q.c] || { name: '', color: '#333' }; return `<section class="card qcard ${sm ? 'small' : ''}"><span class="tag" style="background:${c.color}">${c.name}</span><h2>${esc(S.q.t)}</h2>${Array.isArray(S.q.h) ? `<p class="fmt"><span>شكل الجواب:</span>${S.q.h.map((x) => `<b>${esc(x)}</b>`).join('')}</p>` : ''}${photo(S.phase === 'reveal')}</section>`; };
 /* صور حقيقية: الأعلام محفوظة هنا، والباقي من ويكيميديا كومنز */
 const imgUrl = (k) => k.startsWith('flag:') ? 'flags/' + k.slice(5) + '.svg' : photoUrl(k);
 const photo = (rv) => { const k = S.q.im; if (!k || !IMGS.has(k)) return ''; const f = k.startsWith('flag:'); return `<figure class="ph ${f ? 'fl' : ''}"><img src="${esc(imgUrl(k))}" alt="صورة السؤال" referrerpolicy="no-referrer">${rv && !f ? `<figcaption><a href="https://commons.wikimedia.org/wiki/File:${esc(encodeURIComponent(k))}" target="_blank" rel="noopener">مصدر الصورة وصاحبها: ويكيميديا كومنز</a></figcaption>` : ''}</figure>`; };
@@ -202,11 +202,11 @@ const V = {
       : `<h2 class="center">أين الحقيقة؟</h2><div class="opts">${S.opts.map((t, i) => `<button class="opt" data-do="vote" data-i="${i}">${esc(t)}</button>`).join('')}</div>`}${all ? hostBtn('اكشف الأجوبة الآن') : ''}`;
   },
   reveal() {
-    const { lies, at, end } = plan(), t = S.opts.find((o) => o.ok), g = S.gain[ME.id], none = S.players.filter((p) => !S.opts.some((o) => o.by.includes(p.id)));
+    const { lies, at, end } = plan(), t = S.opts.find((o) => o.ok), g = S.gain[ME.id], fooled = S.opts.filter((o) => !o.ok && o.by.includes(ME.id)).reduce((n, o) => n + o.v.length, 0), none = S.players.filter((p) => !S.opts.some((o) => o.by.includes(p.id)));
     return `${top_()}${away()}${qcard(1)}<h2 class="center">كل الأجوبة</h2>${lies.map((o, i) => `<div class="rv ${o.v.length ? '' : 'calm'}" style="--d:${at[i]}s">${o.by.length ? `<div class="wrote"><span>كتبها</span>${faces(o.by)}</div>` : '<div class="wrote"><span>كذبة من اللعبة</span></div>'}<b>${esc(o.t)}</b>
       <div class="by">${o.v.length ? `<div class="wrote"><span>صدّقها</span>${faces(o.v)}</div><p class="got">${o.by.length ? 'خدعك ' + o.by.map((x) => esc(P(x)?.name || '؟')).join('، ') : 'خدعك لينوش'}</p>` : '<p>لم يصدّقها أحد</p>'}</div></div>`).join('')}
     ${none.length ? `<p class="center muted rvn" style="--d:${end - .4}s">لم يكتب كذبة: ${none.map((p) => esc(p.name)).join('، ')}</p>` : ''}
-    <div class="rv true" style="--d:${end}s"><p>الجواب الصحيح</p><b>${esc(t.t)}</b>${t.v.length ? `<div class="wrote mid"><span>كشفها</span>${faces(t.v)}</div>` : '<p>لم يكشفه أحد!</p>'}</div><p class="gain" style="--d:${end + .9}s">${g ? '+' + (g | 0) : 'لا نقاط هذه المرة'}</p>${nextBtn('التالي', end + 1.3)}`;
+    <div class="rv true" style="--d:${end}s"><p>الجواب الصحيح</p><b>${esc(t.t)}</b>${t.v.length ? `<div class="wrote mid"><span>كشفها</span>${faces(t.v)}</div>` : '<p>لم يكشفه أحد!</p>'}</div><p class="gain" style="--d:${end + .9}s">${g ? '+' + (g | 0) : 'لا نقاط هذه المرة'}</p>${g ? `<p class="center muted rvn" style="--d:${end + .9}s">${[t.v.includes(ME.id) ? 'الجواب الصحيح +2' : '', fooled ? `صدّقوا كذبتك +${fooled}` : ''].filter(Boolean).join('، ')}</p>` : ''}${nextBtn('التالي', end + 1.3)}`;
   },
   score() { return `${top_()}${away()}<h2 class="center" style="font-size:36px">الترتيب</h2>${rank()}${nextBtn(S.round >= S.set.rounds ? 'النتيجة النهائية' : 'الجولة التالية')}`; },
   end() {
