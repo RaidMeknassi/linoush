@@ -112,7 +112,7 @@ const I = {
 const btnSnd = () => `<button class="icon" data-do="mute" aria-label="${muted ? 'تشغيل الصوت' : 'كتم الصوت'}">${I.snd()}</button>`;
 const top_ = () => `<div class="top"><button class="ghost out" data-do="home">خروج</button><span>${S.round}/${S.set.rounds}</span>${S.end ? '<div class="bar"><i></i></div><span class="sec"></span>' : '<span class="grow"></span>'}${btnSnd()}</div>${strip()}`;
 const away = () => eng ? '' : '<p class="away" id="away" hidden>ننتظر هاتف المضيف... اطلب منه أن يفتح اللعبة.</p>';
-const qcard = (sm) => { const c = CATS[S.q.c] || { name: '', color: '#333' }; return `${S.mult > 1 ? '<p class="dbl">الجولة الأخيرة: النقاط مضاعفة!</p>' : ''}<section class="card qcard ${sm ? 'small' : ''}"><span class="tag" style="background:${c.color}">${c.name}</span><h2>${esc(S.q.t)}</h2>${photo(S.phase === 'reveal')}</section>`; };
+const qcard = (sm) => { const c = CATS[S.q.c] || { name: '', color: '#333' }; return `${S.mult > 1 ? '<p class="dbl">الجولة الأخيرة: النقاط مضاعفة!</p>' : ''}<section class="card qcard ${sm ? 'small' : ''}"><span class="tag" style="background:${c.color}">${c.name}</span><h2>${esc(S.q.t)}</h2>${Array.isArray(S.q.h) ? `<p class="fmt"><span>شكل الجواب:</span>${S.q.h.map((x) => `<b>${esc(x)}</b>`).join('')}</p>` : ''}${photo(S.phase === 'reveal')}</section>`; };
 /* صور حقيقية: الأعلام محفوظة هنا، والباقي من ويكيميديا كومنز */
 const imgUrl = (k) => k.startsWith('flag:') ? 'flags/' + k.slice(5) + '.svg' : photoUrl(k);
 const photo = (rv) => { const k = S.q.im; if (!k || !IMGS.has(k)) return ''; const f = k.startsWith('flag:'); return `<figure class="ph ${f ? 'fl' : ''}"><img src="${esc(imgUrl(k))}" alt="صورة السؤال" referrerpolicy="no-referrer">${rv && !f ? `<figcaption><a href="https://commons.wikimedia.org/wiki/File:${esc(encodeURIComponent(k))}" target="_blank" rel="noopener">مصدر الصورة وصاحبها: ويكيميديا كومنز</a></figcaption>` : ''}</figure>`; };
@@ -193,7 +193,7 @@ const V = {
   write() {
     const done = S.done.includes(ME.id), rej = S.rej?.[ME.id] !== undefined && S.rej[ME.id] === my.n;
     return `${top_()}${away()}${qcard()}${done || (my.ans && !rej) ? locked('أُرسلت كذبتك', 'جوابك مخفي، فلا تقلق ممن يجلس بجانبك. ننتظر بقية الكذّابين...')
-      : `<form class="opts" id="lie">${rej ? '<p class="err">هذا هو الجواب الصحيح! لا تفضحه، واكتب كذبة بدلًا منه.</p>' : ''}<input class="field" id="ans" maxlength="40" autocomplete="off" enterkeyhint="send" placeholder="اكتب جوابًا كاذبًا مقنعًا" aria-label="كذبتك" value="${rej ? '' : esc(my.draft || '')}"><button class="btn">أرسل الكذبة</button></form>`}`;
+      : `<form class="opts" id="lie">${rej ? '<p class="err">هذا هو الجواب الصحيح! لا تفضحه، واكتب كذبة بدلًا منه.</p>' : ''}<input class="field" id="ans" maxlength="40" autocomplete="off" enterkeyhint="send" placeholder="${S.q.s === 'n' ? 'اكتب رقمًا كاذبًا مقنعًا' : S.q.s === 'l' ? 'اكتب كذبتك باللاتينية ABC' : 'اكتب جوابًا كاذبًا مقنعًا'}" ${S.q.s === 'l' ? 'lang="en" autocapitalize="words" spellcheck="false"' : ''} aria-label="كذبتك" value="${rej ? '' : esc(my.draft || '')}"><button class="btn">أرسل الكذبة</button></form>`}`;
   },
   /* لا شيء هنا يكشف كذبتك أو اختيارك لمن ينظر إلى شاشتك */
   vote() {
@@ -283,7 +283,13 @@ const DO = {
   vote(b) { if (my.vote !== undefined) return; if (S.liars?.includes(ME.id) && my.ans && same(S.opts[+b.dataset.i], my.ans)) return toast('لا يمكنك اختيار هذا، اختر غيره'); my.vote = +b.dataset.i; push(); render(); },
 };
 app.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) { beep(SFX.tap); DO[b.dataset.do](b); } });
-app.addEventListener('submit', (e) => { e.preventDefault(); const t = $('#ans').value.trim(); if (!norm(t)) return toast('اكتب كذبة أولًا'); my.ans = t; my.n = (my.n || 0) + 1; store.set('my' + tab, { g: S.gid, r: S.round, ans: t }); document.activeElement?.blur(); push(); render(); });
+app.addEventListener('submit', (e) => { e.preventDefault(); let t = $('#ans').value.trim(); if (!norm(t)) return toast('اكتب كذبة أولًا');
+  /* كذبة بشكل مختلف عن الجواب تفضح نفسها، فنطلب الشكل نفسه */
+  const k = S.q.s, L = /[a-z\u00C0-\u024F]/i.test(t), A = /[\u0600-\u065F\u066E-\u06EF]/.test(t);
+  if (k === 'n') { t = latinDigits(t).replace(/\s/g, ''); if (!/^-?\d+$/.test(t)) return toast('اكتب رقمًا فقط، بلا كلمات'); }
+  if (k === 'l') { if (!L || A) return toast('اكتب كذبتك بالحروف اللاتينية ABC'); t = t.replace(/(^|\s)(\p{Ll})/gu, (m) => m.toUpperCase()); }
+  if (k === 'a' && L) return toast('اكتب كذبتك بالعربية');
+  my.ans = t; my.n = (my.n || 0) + 1; store.set('my' + tab, { g: S.gid, r: S.round, ans: t }); document.activeElement?.blur(); push(); render(); });
 /* بعد الرقم الرابع يدخل الغرفة مباشرة */
 app.addEventListener('input', (e) => { if (e.target.id === 'code' && latinDigits(e.target.value).replace(/\D/g, '').length === 4 && $('#name').value.trim()) { e.target.blur(); DO.joincode(); } });
 /* شريط السحب: الرقم يتغير أثناء السحب، ويُرسل للجميع عند الإفلات */

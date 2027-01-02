@@ -173,7 +173,7 @@ class Engine {
       players: this.order.map((id) => { const p = this.players[id]; return { id, name: p.name, av: p.av, sn: p.sn | 0, score: p.score, fooled: p.fooled, tricks: p.tricks | 0, right: p.right, duped: p.duped, out: !!p.out, ch: !!this.round && p.chR === this.round, cheats: p.cheats | 0, on: here.includes(id) }; }),
     };
     if (P === 'pick') Object.assign(v, { picker: this.picker, choices: this.choices, after: this.round < this.set.rounds && this.here().length > 1 ? this.nextPicker() : '' });
-    if (['write', 'vote', 'reveal'].includes(P)) v.q = { k: this.q.k, n: this.cnt[this.q.k] | 0, t: this.q.q, c: this.q.c, im: this.q.late && P !== 'reveal' ? '' : this.q.img };
+    if (['write', 'vote', 'reveal'].includes(P)) v.q = { k: this.q.k, n: this.cnt[this.q.k] | 0, t: this.q.q, c: this.q.c, ...(P === 'write' ? shape(this.q.a) : {}), im: this.q.late && P !== 'reveal' ? '' : this.q.img };
     if (P === 'write') Object.assign(v, { done: Object.keys(this.ans), rej: this.rej });
     if (P === 'vote') Object.assign(v, { done: Object.keys(this.votes), liars: Object.keys(this.ans), opts: this.opts.map((o) => o.t) });
     if (P === 'reveal') Object.assign(v, { opts: this.opts, gain: this.gain });
