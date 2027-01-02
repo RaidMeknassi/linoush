@@ -204,7 +204,7 @@ const V = {
   reveal() {
     const { lies, at, end } = plan(), t = S.opts.find((o) => o.ok), g = S.gain[ME.id], none = S.players.filter((p) => !S.opts.some((o) => o.by.includes(p.id)));
     return `${top_()}${away()}${qcard(1)}<h2 class="center">كل الأجوبة</h2>${lies.map((o, i) => `<div class="rv ${o.v.length ? '' : 'calm'}" style="--d:${at[i]}s">${o.by.length ? `<div class="wrote"><span>كتبها</span>${faces(o.by)}</div>` : '<div class="wrote"><span>كذبة من اللعبة</span></div>'}<b>${esc(o.t)}</b>
-      <div class="by">${o.v.length ? `<div class="wrote"><span>صدّقها</span>${faces(o.v)}</div><p class="got">${o.by.length ? 'حشهالك ' + o.by.map((x) => esc(P(x)?.name || '؟')).join('، ') : 'حشهالك لينوش'}</p>` : '<p>لم يصدّقها أحد</p>'}</div></div>`).join('')}
+      <div class="by">${o.v.length ? `<div class="wrote"><span>صدّقها</span>${faces(o.v)}</div><p class="got">${o.by.length ? 'خدعك ' + o.by.map((x) => esc(P(x)?.name || '؟')).join('، ') : 'خدعك لينوش'}</p>` : '<p>لم يصدّقها أحد</p>'}</div></div>`).join('')}
     ${none.length ? `<p class="center muted rvn" style="--d:${end - .4}s">لم يكتب كذبة: ${none.map((p) => esc(p.name)).join('، ')}</p>` : ''}
     <div class="rv true" style="--d:${end}s"><p>الجواب الصحيح</p><b>${esc(t.t)}</b>${t.v.length ? `<div class="wrote mid"><span>كشفها</span>${faces(t.v)}</div>` : '<p>لم يكشفه أحد!</p>'}</div><p class="gain" style="--d:${end + .9}s">${g ? '+' + (g | 0) : 'لا نقاط هذه المرة'}</p>${nextBtn('التالي', end + 1.3)}`;
   },
